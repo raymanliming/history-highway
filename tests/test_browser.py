@@ -183,6 +183,19 @@ check('播放段落触发聚光灯', ev("document.querySelector('#georgeSample .
 ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
 check('停止后聚光灯清除', ev("document.querySelectorAll('#georgeSample .act-text.spot-on').length") == 0)
 
+# 模块拆分命名空间、生僻字注音与继续上次学习
+check('前端模块挂载至HH3命名空间', ev("!!window.HH3 && ['renderGeorge','renderParent','renderNetwork','initPin'].every(function(k){return typeof window.HH3[k]==='function'})"))
+check('George 含 ruby 注音', ev("document.querySelectorAll('#georgeSample .py-term rt').length > 0"))
+py_term = ev("(function(){var el=document.querySelector('#georgeSample .act-text .py-term');if(!el)return '';var t=el.getAttribute('data-term');el.click();return t})()")
+check('点击注音触发朗读状态', bool(py_term) and ('朗读：' + py_term) in ev("document.getElementById('podStatus').textContent"), py_term)
+ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
+ev("document.querySelector('#georgeSample .act-tab[data-act=\"1\"]').click()")
+ev("document.querySelectorAll('#georgeSample .act-panel[data-act=\"1\"] .act-text p')[0].querySelector('.mini-speak').click()")
+ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
+check('继续上次学习入口显示样板与幕段', '继续上次学习' in ev("document.getElementById('resumeBox').innerText") and '样板 A' in ev("document.getElementById('resumeBox').innerText") and '第 1 段' in ev("document.getElementById('resumeBox').innerText"))
+ev("document.getElementById('resumeBtn').click()")
+check('点击继续高亮上次段落', ev("!!document.querySelector('#georgeSample .act-panel[data-act=\"1\"] .act-text p.resume-mark')") and '已回到上次学习' in ev("document.getElementById('podStatus').textContent"))
+
 ws.close()
 proc.terminate()
 try: proc.wait(timeout=5)

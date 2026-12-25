@@ -1,9 +1,9 @@
 project: history-highway - 七年级中国历史三空间离线学习应用（George 学习 / 家长陪练 / 知识网络），主交付为目录包 PWA，单文件 HTML 为备份产物
 stack: Python 3.12 + Vanilla JS (IIFE) + HTML/CSS + Chrome CDP 测试 + Node 22 门禁 + edge-tts 神经语音
 directory:
-  src/: 构建组装脚本 build_3.0.py 与三空间应用逻辑 app-3.0.js
+  src/: 构建组装脚本 build_3.0.py 与六个前端模块 app-*.js（核心、家长 PIN、George、家长、知识网络、启动）
   tests/: 基于 Chrome CDP 的浏览器交互与回归测试（test_browser.py 单样板、test_full.py 全量回归）
-  data/: 内容源 content.js、注册表与节点表 registry.js、音频映射 audio-map.json、音频生成器 gen_audio.py 与 mp3 音频
+  data/: 内容源 content.js、注册表与节点表 registry.js、注音表 pinyin-map.json、音频映射 audio-map.json、音频生成器 gen_audio.py 与 mp3 音频
   assets/: 视觉资产清单 asset-manifest.json、运行时 asset-manager.js
   scripts/: harness 五道硬门禁 checker 与统一校验入口
   config/: shackles.config.js 阈值常量表与 code-smells.baseline.json 旧债基线

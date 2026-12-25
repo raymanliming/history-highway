@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 backups 下的 2.0 视觉工作副本、style-3.0.css、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器
-# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点与音频
-# [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物
+# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频
+# [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物；按 APP_FILES 顺序拼接六个 app-*.js 模块
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """组装 HISTORY HIGHWAY 3.0：目录包 + PWA 为主交付，--single 生成单文件备份。"""
 import argparse, json, os, base64, shutil
@@ -19,7 +19,10 @@ css = base[style_start + len('<style>'):style_end - len('</style>')]
 css += '\n' + open('style-3.0.css', encoding='utf-8').read()
 content_js = open('data/content.js', encoding='utf-8').read()
 registry_js = open('data/registry.js', encoding='utf-8').read()
-app_js = open('src/app-3.0.js', encoding='utf-8').read()
+APP_FILES = ['src/app-3.0.js', 'src/app-pin.js', 'src/app-george.js', 'src/app-parent.js', 'src/app-network.js', 'src/app-boot.js']
+app_js = '\n'.join(open(p, encoding='utf-8').read() for p in APP_FILES)
+pinyin_terms = json.load(open('data/pinyin-map.json', encoding='utf-8'))['terms']
+pinyin_json = json.dumps(pinyin_terms, ensure_ascii=False, separators=(',', ':'))
 asset_manifest = open('assets/asset-manifest.json', encoding='utf-8').read()
 asset_manager = open('assets/asset-manager.js', encoding='utf-8').read()
 
@@ -64,6 +67,7 @@ GEORGE = '''<section class="space active" id="space-george"><div class="wrap"><d
     <h2>今天，你想走哪条历史高速公路？</h2>
     <p>戴上耳机听故事，做完实验自己讲，卡住了逐级看提示。所有标题与说明都是文字，音频缺失也能继续学。</p>
     <div class="sample-pick" id="georgePick"></div>
+    <div id="resumeBox" class="resume-box"></div>
   </div>
   <div id="georgeSample" class="span-12" style="display:contents"></div>
 </div></div></section>'''
@@ -241,6 +245,7 @@ def build_content_script(asset_manifest_obj):
         nb = nodes_data.get(k) or {}
         node_ids.update(nb.get('prev', []) + nb.get('next', []))
     payload['knowledgeNodes'] = {k: nodes_data[k] for k in sorted(node_ids) if k in nodes_data}
+    payload['pinyin'] = pinyin_terms
     for r in content_data['registry']:
         kid = r['id']
         payload['registry'].append(r)
@@ -307,7 +312,9 @@ BOOTSTRAP_JS = '''window.__HH_SAMPLE_BOOTSTRAP__ = function (D, AUDIO) {
 };'''
 
 def html_doc(single, manifest_copy, audio_json, content_tags):
-    data_script = '<script>\n' + BOOTSTRAP_JS + '\n</script>\n' + content_tags
+    data_script = ('<script>\n' + BOOTSTRAP_JS +
+                   '\nwindow.HH_DATA = window.HH_DATA || {version:"3.0",registry:[],knowledgeNodes:{},samples:{}};\n' +
+                   'window.HH_DATA.pinyin = ' + pinyin_json + ';\n</script>\n' + content_tags)
     pwa_tag = '' if single else PWA_REG
     return '''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">

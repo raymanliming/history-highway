@@ -212,3 +212,26 @@ body.read-mode .dict-row{font-size:1.02em;line-height:2}
   .kn-edge{flex-direction:row;padding:6px 0}
   .kn-edge .kn-cause{max-width:none;margin:0 0 0 8px}
 }
+
+/* 生僻字与历史专名注音（George 空间） */
+.py-term{cursor:pointer;border-bottom:1px dashed rgba(180,75,52,.4);border-radius:3px;transition:background .2s}
+.py-term:hover{background:var(--accent-soft)}
+.py-term.playing{background:var(--accent);color:#fff}
+.py-term ruby{ruby-position:over}
+.py-term rt{font-size:.56em;font-weight:600;color:#9a6a45;letter-spacing:0;line-height:1.15;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.py-term.playing rt{color:#ffe9df}
+.act-text p .py-term rt{font-size:.5em}
+.fq-q .py-term rt,.qtext .py-term rt,.dict-row .py-term rt{font-size:.6em}
+body.read-mode .py-term rt{color:#8a5a35}
+
+/* 继续上次学习 */
+.resume-box{margin-top:14px}
+.resume-box:empty{display:none}
+.resume-btn{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%;text-align:left;background:var(--accent);color:#fff;border:none;border-radius:14px;padding:13px 18px;cursor:pointer;font-family:inherit;box-shadow:0 8px 20px rgba(180,75,52,.22);transition:transform .15s,filter .15s}
+.resume-btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
+.resume-btn .rb-k{font-size:.86em;font-weight:800;background:rgba(255,255,255,.2);border-radius:8px;padding:3px 10px}
+.resume-btn .rb-t{font-size:.9em;font-weight:700;flex:1;min-width:200px}
+.resume-btn .rb-go{font-size:.82em;font-weight:800;white-space:nowrap}
+.act-text p.resume-mark{outline:2px dashed var(--accent);outline-offset:4px;border-radius:10px;animation:resumePulse 1.2s ease-in-out 2}
+@keyframes resumePulse{0%,100%{background:transparent}50%{background:var(--accent-soft)}}
+@media(prefers-reduced-motion:reduce){.act-text p.resume-mark{animation:none}.resume-btn{transition:none}}

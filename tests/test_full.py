@@ -150,6 +150,32 @@ check('只听模式可切回显示文字', ev("!document.querySelector('#georgeS
 ev("document.querySelector('#georgeSample [data-pod=\"spot\"]').click()")
 check('聚光灯可关闭并持久化', ev("document.querySelector('#georgeSample [data-pod=\"spot\"]').textContent") == '聚光灯：关' and ev("localStorage.getItem('hh3_spot_v1')") == '0')
 ev("document.querySelector('#georgeSample [data-pod=\"spot\"]').click()")
+
+# 模块拆分（window.HH3 命名空间）与生僻字注音、点击朗读
+check('前端模块挂载至HH3命名空间', ev("!!window.HH3 && ['renderGeorge','renderParent','renderNetwork','initPin','start'].every(function(k){return typeof window.HH3[k]==='function'})"))
+check('注音表已注入且读音正确', ev("window.HH_DATA.pinyin && window.HH_DATA.pinyin['商鞅'] && window.HH_DATA.pinyin['商鞅'].join(' ') === 'shāng yāng'"))
+check('George段落含ruby注音', ev("document.querySelectorAll('#georgeSample .act-text .py-term').length > 0 && document.querySelectorAll('#georgeSample .act-text .py-term rt').length > 0"))
+check('注音只作用于George空间', ev("document.querySelectorAll('#parentSample .py-term').length === 0 && document.querySelectorAll('#networkSample .py-term').length === 0"))
+py_term = ev("(function(){var el=document.querySelector('#georgeSample .act-text .py-term');if(!el)return '';var t=el.getAttribute('data-term');el.click();return t})()")
+check('点击注音触发朗读状态', bool(py_term) and ('朗读：' + py_term) in ev("document.getElementById('podStatus').textContent"), py_term)
+ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
+
+# 继续上次学习（记录样板/幕/段并一键回到原位）
+ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
+ev("document.querySelector('#georgeSample .act-tab[data-act=\"2\"]').click()")
+ev("document.querySelectorAll('#georgeSample .act-panel[data-act=\"2\"] .act-text p')[1].querySelector('.mini-speak').click()")
+ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
+rtext = ev("document.getElementById('resumeBox').innerText")
+check('继续上次学习入口显示样板与幕段', '继续上次学习' in rtext and '样板 A' in rtext and '第 2 段' in rtext)
+check('上次位置写入进度键', ev("JSON.stringify(JSON.parse(localStorage.getItem('hh3_state_v1')).last)") == '{"sample":"A","act":2,"par":1}')
+ev("document.querySelector('#georgePick [data-sample=\"B\"]').click()")
+check('切换样板后继续入口仍指向上次位置', '样板 A' in ev("document.getElementById('resumeBox').innerText"))
+ev("document.getElementById('resumeBtn').click()")
+check('点击继续回到原样板原幕', ev("document.querySelector('#georgePick .pick.active').dataset.sample") == 'A' and ev("document.querySelector('#georgeSample .act-tab.active').getAttribute('data-act')") == '2')
+check('点击继续高亮上次段落', ev("!!document.querySelector('#georgeSample .act-panel[data-act=\"2\"] .act-text p.resume-mark')") and '已回到上次学习' in ev("document.getElementById('podStatus').textContent"))
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+check('刷新后继续上次学习入口保留', '样板 A' in ev("document.getElementById('resumeBox').innerText"))
+
 ev("document.querySelector('[data-road]').click()")
 check('公路展开交互', ev("document.querySelector('[data-road]').classList.contains('open')"))
 ev("document.querySelector('#progGrid .pcell').click()")
