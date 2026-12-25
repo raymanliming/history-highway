@@ -132,7 +132,11 @@
   border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 16px;max-width:660px;margin-left:auto;margin-right:auto;
 }
 .gate-content{display:none}
-.gate-content.unlocked{display:block;animation:fade .4s}
+.gate-content.unlocked{display:contents;animation:fade .4s}
+.gate-form{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.gate-pin{padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.96);color:#2c2620;font-size:1.05em;font-family:inherit;letter-spacing:2px;width:260px}
+.gate-form .gate-btn{margin-top:0}
+.gate-msg{margin-top:10px;min-height:1.3em;font-size:.86em;font-weight:700;color:#ffb38a;text-align:center}
 
 /* 家长参考答案区 */
 .ans-item{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}

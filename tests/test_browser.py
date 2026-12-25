@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取命令行 HTML 文件名与样板代号，访问 file:// 页面
 # [OUTPUT]: 执行三空间与隔离断言（含样板A真实WebP加载校验与字号按钮组边界校验），退出码 0 表示全过，1 表示存在失败项
-# [POS]: tests/ 的单样板浏览器交互测试，验证 George 空间零答案泄漏、播客控件、家长门槛与进度持久化
+# [POS]: tests/ 的单样板浏览器交互测试，验证 George 空间零答案泄漏、播客控件、家长 PIN 门槛与进度持久化
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """真实浏览器交互测试（Chrome DevTools Protocol）。
 用法：python test_browser.py <html文件名> [A|B]
@@ -47,6 +47,14 @@ def ev(expr):
     r = cmd('Runtime.evaluate', {'expression': expr, 'returnByValue': True, 'awaitPromise': True})
     return r.get('result', {}).get('result', {}).get('value')
 
+def wait_ready(expr, timeout=15.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if ev(expr):
+            return True
+        time.sleep(0.2)
+    return False
+
 results = []
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
@@ -54,9 +62,9 @@ def check(name, cond, detail=''):
 
 time.sleep(1.0)
 # 清除上次测试残留的本地状态，保证确定性
-ev("localStorage.clear()")
+ev("localStorage.clear();sessionStorage.clear()")
 cmd('Page.reload')
-time.sleep(0.8)
+wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 # 1. 三空间存在与默认激活
 check('三空间入口存在', ev("document.querySelectorAll('.spacebtn').length") == 3)
 check('默认George空间激活', ev("document.getElementById('space-george').classList.contains('active')"))
@@ -100,10 +108,10 @@ check('音频唯一ID映射存在', ev("!!window.HH_AUDIO['A_POD_1'] && !!window
 # 6. 家长确认门槛 + 隔离
 ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
 check('家长门槛默认显示', ev("getComputedStyle(document.getElementById('gateCard')).display") != 'none')
-check('门槛声明非安全认证', '不构成任何安全认证' in ev("document.getElementById('gateCard').innerText"))
-check('未确认时家长内容隐藏', ev("document.getElementById('gateContent').classList.contains('unlocked')") == False)
-ev("document.getElementById('gateConfirm').click()")
-check('确认后解锁', ev("document.getElementById('gateContent').classList.contains('unlocked')"))
+check('门槛声明非服务器级安全认证', '不构成服务器级安全认证' in ev("document.getElementById('gateCard').innerText"))
+check('未解锁时家长内容display:none且无答案DOM', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none' and ev("document.getElementById('parentSample').innerText.trim()") == '')
+ev("document.getElementById('gatePin').value='135790';document.getElementById('gatePin2').value='135790';document.getElementById('gateConfirm').click()")
+check('设PIN后解锁', ev("document.getElementById('gateContent').classList.contains('unlocked')"))
 p = ev("document.getElementById('parentSample').innerText")
 check('家长空间含参考答案', ev("window.HH_DATA.samples.A.feynman[0].answer") in p)
 check('家长空间含逐分钟脚本', '逐分钟陪练脚本' in p)
@@ -120,9 +128,9 @@ check('掌握状态写入进度', ev("JSON.parse(localStorage.getItem('hh3_state
 
 # 8. 进度刷新持久化
 cmd('Page.reload')
-time.sleep(1.0)
+wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 check('刷新后自评保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).fq_A_F1") == 'got')
-check('刷新后家长确认保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).parentConfirmed") == True)
+check('刷新后同标签页解锁态保留', ev("sessionStorage.getItem('hh3_parent_unlocked_v1')") == '1')
 
 # 视觉资产（样板A的WebP已生成并放入目录，应为READY，无破图）
 n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
@@ -150,6 +158,17 @@ check('A-逐级回落至A不越界',
       ev("document.getElementById('fontLabel').textContent") == 'A'
       and ev("document.getElementById('fontMinusBtn').disabled") == True
       and ev("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()") == '1')
+
+# 锁定与 PIN 保护复验
+ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+ev("document.getElementById('gateLock').click()")
+check('手动锁定后答案DOM被清空', ev("document.getElementById('parentSample').innerText.trim()") == '' and ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+ev("document.getElementById('gatePin').value='000000';document.getElementById('gateConfirm').click()")
+check('错误PIN不能解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+check('锁定后刷新仍需密码', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+ev("document.getElementById('gatePin').value='135790';document.getElementById('gateConfirm').click()")
+check('正确PIN再次解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") != 'none')
 
 ws.close()
 proc.terminate()

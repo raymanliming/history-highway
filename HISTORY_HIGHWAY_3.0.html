@@ -524,7 +524,11 @@ footer b{color:var(--ink-soft)}
   border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:10px 16px;max-width:660px;margin-left:auto;margin-right:auto;
 }
 .gate-content{display:none}
-.gate-content.unlocked{display:block;animation:fade .4s}
+.gate-content.unlocked{display:contents;animation:fade .4s}
+.gate-form{margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.gate-pin{padding:11px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.96);color:#2c2620;font-size:1.05em;font-family:inherit;letter-spacing:2px;width:260px}
+.gate-form .gate-btn{margin-top:0}
+.gate-msg{margin-top:10px;min-height:1.3em;font-size:.86em;font-weight:700;color:#ffb38a;text-align:center}
 
 /* 家长参考答案区 */
 .ans-item{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
@@ -606,18 +610,30 @@ footer b{color:var(--ink-soft)}
   <div id="georgeSample" class="span-12" style="display:contents"></div>
 </div></div></section>
 <section class="space" id="space-parent"><div class="wrap"><div class="bento">
-  <div class="card span-12" id="gateCard">
-    <div class="kicker"><span class="dot"></span>家长陪练空间</div>
-    <h2>请先确认：你是 George 的家长吗？</h2>
-    <p>本空间包含完整播客讲稿、逐分钟陪练脚本、全部参考答案与观察记录表，供家长预习与陪练使用，请勿让孩子直接进入。</p>
-    <button class="gate-btn" id="gateConfirm">我是家长，进入陪练空间</button>
-    <div class="gate-disclaimer">说明：此确认门槛仅为前端防误触设计，用于避免孩子误点进入答案区，<b>不构成任何安全认证或身份验证</b>。</div>
+  <div class="card span-12 gate-card" id="gateCard">
+    <div class="kicker"><span class="dot"></span>家长陪练空间 · PIN 密码保护</div>
+    <h2 id="gateTitle">请输入家长密码</h2>
+    <p id="gateDesc">本空间包含完整播客讲稿、逐分钟陪练脚本与全部参考答案。输入家长 PIN 密码后解锁。</p>
+    <form class="gate-form" id="gateForm" autocomplete="off">
+      <input type="password" class="gate-pin" id="gatePin" inputmode="numeric" maxlength="8" placeholder="输入 4–8 位数字密码" aria-label="家长密码">
+      <input type="password" class="gate-pin" id="gatePin2" inputmode="numeric" maxlength="8" placeholder="再次输入密码确认" aria-label="确认家长密码" style="display:none">
+      <button type="submit" class="gate-btn" id="gateConfirm">解锁陪练空间</button>
+    </form>
+    <div class="gate-msg" id="gateMsg" role="alert"></div>
+    <div class="gate-disclaimer">说明：PIN 用于本机防孩子误看答案，密码仅以哈希形式保存在本浏览器，解锁状态在关闭浏览器标签页后自动失效。<b>不构成服务器级安全认证</b>；忘记密码请家长按 F12 在控制台执行 localStorage.removeItem('hh3_parent_auth_v1') 后刷新重设。</div>
   </div>
-  <div id="gateContent" class="gate-content" style="display:contents">
+  <div id="gateContent" class="gate-content">
     <div class="card span-12" style="padding:14px 24px">
       <button class="gate-lock-again" id="gateLock">锁定陪练空间</button>
+      <button class="gate-lock-again" id="gateChangePin" style="margin-right:8px">修改密码</button>
       <div class="kicker"><span class="dot"></span>家长陪练空间 · 已解锁</div>
       <h3 style="margin:0">选择样板查看完整教学材料</h3>
+      <div class="gate-form" id="gateChangeForm" style="display:none;text-align:left;margin:10px 0">
+        <input type="password" class="gate-pin" id="oldPin" inputmode="numeric" maxlength="8" placeholder="当前密码" aria-label="当前密码">
+        <input type="password" class="gate-pin" id="newPin" inputmode="numeric" maxlength="8" placeholder="新密码（4–8位数字）" aria-label="新密码">
+        <button type="button" class="gate-btn" id="gateSavePin" style="margin-top:0;padding:9px 18px">确认修改</button>
+        <span class="gate-msg" id="changePinMsg" style="color:#c0442b"></span>
+      </div>
       <div class="sample-pick light" id="parentPick"></div>
     </div>
     <div id="parentSample" class="span-12" style="display:contents"></div>
@@ -835,8 +851,8 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
 </script>
 <script>
 /*
-[INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage 与浏览器 Audio/speechSynthesis 接口
-[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
+[INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与 PIN 哈希）、sessionStorage（家长解锁态）与浏览器 Audio/speechSynthesis 接口
+[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练 PIN 门槛、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
 [POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进产物，只渲染孩子空间允许可见的内容，知识节点状态按课次级ID跨样板共享
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -1343,26 +1359,124 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
   function renderSpace(name, k) {
     if (name === 'george') renderGeorge(k);
     else if (name === 'network') renderNetwork(k);
-    else if (name === 'parent' && state.parentConfirmed) renderParent(k);
+    else if (name === 'parent' && isParentUnlocked()) renderParent(k);
   }
 
-  // 家长确认门槛
-  var gateBtn = document.getElementById('gateConfirm');
+  // ---------- 家长 PIN 门槛：哈希存 localStorage，解锁态仅存 sessionStorage（关标签页即失效） ----------
+  const PIN_MIN = 4;
+  const PIN_MAX = 8;
+  const PIN_MAX_TRIES = 5;
+  const PIN_LOCK_MS = 30000;
+  const PIN_MOD = 4294967296;
+  const HASH_S1 = 5381, HASH_S2 = 52711, HASH_M1 = 33, HASH_M2 = 31, HASH_RADIX = 16;
+  const SALT_WORDS = 4, MS_PER_SEC = 1000;
+  var AUTH_LS = 'hh3_parent_auth_v1';
+  var UNLOCK_SS = 'hh3_parent_unlocked_v1';
+  var failCount = 0, lockUntil = 0, gateMode = 'login';
   var gateCard = document.getElementById('gateCard');
   var gateContent = document.getElementById('gateContent');
-  function unlockParent() {
-    state.parentConfirmed = true; save();
-    gateCard.style.display = 'none';
-    gateContent.classList.add('unlocked');
-    renderParent(curSample());
+  var gateForm = document.getElementById('gateForm');
+  var gatePin = document.getElementById('gatePin');
+  var gatePin2 = document.getElementById('gatePin2');
+  var gateMsg = document.getElementById('gateMsg');
+
+  function hashPin(salt, pin) {
+    var str = salt + ':' + pin + ':hh3-gate';
+    var h1 = HASH_S1, h2 = HASH_S2;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 = (h1 * HASH_M1 ^ c) % PIN_MOD;
+      h2 = (h2 * HASH_M2 ^ c) % PIN_MOD;
+    }
+    return (h1 >>> 0).toString(HASH_RADIX) + (h2 >>> 0).toString(HASH_RADIX);
   }
-  if (state.parentConfirmed) unlockParent();
-  if (gateBtn) gateBtn.addEventListener('click', unlockParent);
+  function loadAuth() {
+    try { return JSON.parse(localStorage.getItem(AUTH_LS)) || null; } catch (e) { return null; }
+  }
+  function saveAuth(a) {
+    try { localStorage.setItem(AUTH_LS, JSON.stringify(a)); } catch (e) {}
+  }
+  function makeSalt() {
+    var arr = new Uint32Array(SALT_WORDS);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(arr);
+    else for (var i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * PIN_MOD);
+    return Array.from(arr).map(function (n) { return n.toString(HASH_RADIX); }).join('');
+  }
+  function isParentUnlocked() {
+    try { return sessionStorage.getItem(UNLOCK_SS) === '1' && !!loadAuth(); } catch (e) { return false; }
+  }
+  function setGateMsg(msg) { if (gateMsg) gateMsg.textContent = msg || ''; }
+  function syncGateUI() {
+    var auth = loadAuth();
+    var unlocked = isParentUnlocked();
+    if (unlocked) {
+      gateCard.style.display = 'none';
+      gateContent.classList.add('unlocked');
+      renderParent(curSample());
+      return;
+    }
+    gateCard.style.display = '';
+    gateContent.classList.remove('unlocked');
+    var host = document.getElementById('parentSample');
+    if (host) host.innerHTML = '';
+    if (!auth) gateMode = 'setup';
+    gatePin.value = ''; gatePin2.value = '';
+    gatePin2.style.display = gateMode === 'setup' ? '' : 'none';
+    document.getElementById('gateTitle').textContent = gateMode === 'setup' ? '首次使用：请设置家长密码' : '请输入家长密码';
+    document.getElementById('gateDesc').textContent = gateMode === 'setup'
+      ? '设置一个 4–8 位数字 PIN 密码，用于防止 George 误看参考答案与陪练讲稿。请家长牢记。'
+      : '本空间包含完整播客讲稿、逐分钟陪练脚本与全部参考答案。输入家长 PIN 密码后解锁。';
+    document.getElementById('gateConfirm').textContent = gateMode === 'setup' ? '设置密码并解锁' : '解锁陪练空间';
+  }
+  function unlockSession() {
+    try { sessionStorage.setItem(UNLOCK_SS, '1'); } catch (e) {}
+    failCount = 0; lockUntil = 0;
+    setGateMsg(''); syncGateUI();
+  }
+  function validPin(p) { return new RegExp('^\\d{' + PIN_MIN + ',' + PIN_MAX + '}$').test(p); }
+  if (gateForm) gateForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var now = Date.now();
+    if (now < lockUntil) { setGateMsg('尝试次数过多，请 ' + Math.ceil((lockUntil - now) / MS_PER_SEC) + ' 秒后再试'); return; }
+    var auth = loadAuth(), p = gatePin.value.trim();
+    if (gateMode === 'setup' || !auth) {
+      if (!validPin(p)) { setGateMsg('密码需为 ' + PIN_MIN + '–' + PIN_MAX + ' 位数字'); return; }
+      if (p !== gatePin2.value.trim()) { setGateMsg('两次输入的密码不一致'); return; }
+      var salt = makeSalt();
+      saveAuth({ salt: salt, hash: hashPin(salt, p) });
+      gateMode = 'login';
+      unlockSession();
+      return;
+    }
+    if (hashPin(auth.salt, p) === auth.hash) { unlockSession(); return; }
+    failCount++;
+    if (failCount >= PIN_MAX_TRIES) { lockUntil = Date.now() + PIN_LOCK_MS; failCount = 0; }
+    setGateMsg('密码不正确' + (lockUntil > Date.now() ? '，已暂停输入 30 秒' : '，请重试'));
+  });
+  if (gatePin) gatePin.addEventListener('input', function () { gatePin.value = gatePin.value.replace(/\D/g, ''); });
+  if (gatePin2) gatePin2.addEventListener('input', function () { gatePin2.value = gatePin2.value.replace(/\D/g, ''); });
+  syncGateUI();
   var lockBtn = document.getElementById('gateLock');
   if (lockBtn) lockBtn.addEventListener('click', function () {
-    state.parentConfirmed = false; save();
-    gateCard.style.display = 'block';
-    gateContent.classList.remove('unlocked');
+    try { sessionStorage.removeItem(UNLOCK_SS); } catch (e) {}
+    syncGateUI();
+  });
+  var changeBtn = document.getElementById('gateChangePin');
+  var changeForm = document.getElementById('gateChangeForm');
+  if (changeBtn && changeForm) changeBtn.addEventListener('click', function () {
+    changeForm.style.display = changeForm.style.display === 'none' ? 'flex' : 'none';
+    document.getElementById('changePinMsg').textContent = '';
+  });
+  var savePinBtn = document.getElementById('gateSavePin');
+  if (savePinBtn) savePinBtn.addEventListener('click', function () {
+    var auth = loadAuth(), msgEl = document.getElementById('changePinMsg');
+    var oldP = document.getElementById('oldPin').value.trim(), newP = document.getElementById('newPin').value.trim();
+    if (!auth || hashPin(auth.salt, oldP) !== auth.hash) { msgEl.textContent = '当前密码不正确'; return; }
+    if (!validPin(newP)) { msgEl.textContent = '新密码需为 4–8 位数字'; return; }
+    var salt = makeSalt();
+    saveAuth({ salt: salt, hash: hashPin(salt, newP) });
+    document.getElementById('oldPin').value = ''; document.getElementById('newPin').value = '';
+    changeForm.style.display = 'none'; msgEl.textContent = '';
   });
 
   // ============ 知识网络空间 ============
@@ -1457,7 +1571,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
   syncPickers(k0);
   renderSpace('george', k0);
   renderSpace('network', k0);
-  if (state.parentConfirmed) renderSpace('parent', k0);
+  if (isParentUnlocked()) renderSpace('parent', k0);
 })();
 
 </script>

@@ -68,18 +68,30 @@ GEORGE = '''<section class="space active" id="space-george"><div class="wrap"><d
 </div></div></section>'''
 
 PARENT = '''<section class="space" id="space-parent"><div class="wrap"><div class="bento">
-  <div class="card span-12" id="gateCard">
-    <div class="kicker"><span class="dot"></span>家长陪练空间</div>
-    <h2>请先确认：你是 George 的家长吗？</h2>
-    <p>本空间包含完整播客讲稿、逐分钟陪练脚本、全部参考答案与观察记录表，供家长预习与陪练使用，请勿让孩子直接进入。</p>
-    <button class="gate-btn" id="gateConfirm">我是家长，进入陪练空间</button>
-    <div class="gate-disclaimer">说明：此确认门槛仅为前端防误触设计，用于避免孩子误点进入答案区，<b>不构成任何安全认证或身份验证</b>。</div>
+  <div class="card span-12 gate-card" id="gateCard">
+    <div class="kicker"><span class="dot"></span>家长陪练空间 · PIN 密码保护</div>
+    <h2 id="gateTitle">请输入家长密码</h2>
+    <p id="gateDesc">本空间包含完整播客讲稿、逐分钟陪练脚本与全部参考答案。输入家长 PIN 密码后解锁。</p>
+    <form class="gate-form" id="gateForm" autocomplete="off">
+      <input type="password" class="gate-pin" id="gatePin" inputmode="numeric" maxlength="8" placeholder="输入 4–8 位数字密码" aria-label="家长密码">
+      <input type="password" class="gate-pin" id="gatePin2" inputmode="numeric" maxlength="8" placeholder="再次输入密码确认" aria-label="确认家长密码" style="display:none">
+      <button type="submit" class="gate-btn" id="gateConfirm">解锁陪练空间</button>
+    </form>
+    <div class="gate-msg" id="gateMsg" role="alert"></div>
+    <div class="gate-disclaimer">说明：PIN 用于本机防孩子误看答案，密码仅以哈希形式保存在本浏览器，解锁状态在关闭浏览器标签页后自动失效。<b>不构成服务器级安全认证</b>；忘记密码请家长按 F12 在控制台执行 localStorage.removeItem('hh3_parent_auth_v1') 后刷新重设。</div>
   </div>
-  <div id="gateContent" class="gate-content" style="display:contents">
+  <div id="gateContent" class="gate-content">
     <div class="card span-12" style="padding:14px 24px">
       <button class="gate-lock-again" id="gateLock">锁定陪练空间</button>
+      <button class="gate-lock-again" id="gateChangePin" style="margin-right:8px">修改密码</button>
       <div class="kicker"><span class="dot"></span>家长陪练空间 · 已解锁</div>
       <h3 style="margin:0">选择样板查看完整教学材料</h3>
+      <div class="gate-form" id="gateChangeForm" style="display:none;text-align:left;margin:10px 0">
+        <input type="password" class="gate-pin" id="oldPin" inputmode="numeric" maxlength="8" placeholder="当前密码" aria-label="当前密码">
+        <input type="password" class="gate-pin" id="newPin" inputmode="numeric" maxlength="8" placeholder="新密码（4–8位数字）" aria-label="新密码">
+        <button type="button" class="gate-btn" id="gateSavePin" style="margin-top:0;padding:9px 18px">确认修改</button>
+        <span class="gate-msg" id="changePinMsg" style="color:#c0442b"></span>
+      </div>
       <div class="sample-pick light" id="parentPick"></div>
     </div>
     <div id="parentSample" class="span-12" style="display:contents"></div>

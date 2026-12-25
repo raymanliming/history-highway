@@ -139,3 +139,11 @@
 - 修复：`content/<样板>.js` 只注入本样板 1 条注册项、本样板正文与「链上 + 一跳 prev/next 邻居」节点闭包，不再内嵌 `registry.js` 全量表；单文件 `build_content_script` 同步采用一跳邻居闭包；`BOOTSTRAP_JS` 增加 `seen` 按 `r.id` 去重兜底。
 - 镣铐加固：`test_full.py` 新增注册表 ID 无重复、三个空间选择卡数量等于注册表长度且无重复、每个选择器仅一张 `.pick.active` 共 5 条断言。全量 151/151、单文件 36/36、五道门禁全 PASS（未改 code-smells 基线）。
 
+## 2026-12-25 · 家长陪练空间改为真正的 PIN 密码锁
+- 修复门槛失效 bug：`#gateContent` 内联 `style="display:contents"` 覆盖了 `.gate-content{display:none}`，导致未确认时家长答案内容直接展示在门槛下方；改为无内联样式、解锁后加 `.unlocked{display:contents}`。
+- 首次使用由家长自设 4–8 位数字 PIN（两次确认），不留通用默认密码；`localStorage` 仅存带随机盐的哈希（`hh3_parent_auth_v1`），不存明文。
+- 解锁态仅存 `sessionStorage`（`hh3_parent_unlocked_v1`）：同标签页刷新保持解锁，关闭标签页/浏览器自动重新锁定；点「锁定陪练空间」立即锁并清空 `#parentSample` 的答案 DOM。
+- 连续 5 次输错暂停 30 秒；解锁后支持「修改密码」（需验当前密码）；门槛启用深色 `gate-card` 高对比样式。
+- 测试加固并提升稳定性：`test_full.py` 新增首次设密码、密码不一致拒绝、哈希不含明文、错误密码拒绝、锁定清空 DOM 等断言；两份测试将 `Page.reload` 后固定 sleep 改为 `wait_ready` 轮询目标元素就绪，避免 64MB 单文件解析慢导致偶发误报。
+- 按规则执行 `npm run baseline` 更新 `code-smells.baseline.json`：仅新增两份测试 `wait_ready` 轮询超时常量（`timeout=15.0`、`sleep(0.2)`），无绕过违规；全量 161/161、单文件 40/40、五道门禁全 PASS。
+

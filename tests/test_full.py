@@ -39,12 +39,41 @@ def ev(e):
     return cmd('Runtime.evaluate', {'expression': e, 'returnByValue': True, 'awaitPromise': True}).get('result', {}).get('result', {}).get('value')
 
 results = []
+def wait_ready(expr, timeout=15.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        if ev(expr):
+            return True
+        time.sleep(0.2)
+    return False
+
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
     print(('PASS' if cond else 'FAIL'), '|', name, ('| '+str(detail)) if detail else '')
 
 time.sleep(1.0)
-ev("localStorage.clear()"); cmd('Page.reload'); time.sleep(0.8)
+ev("localStorage.clear();sessionStorage.clear()"); cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+
+# 家长 PIN 门槛：默认隐藏、DOM 不渲染答案、首次设密码、错误密码拦截、锁定清空 DOM
+TEST_PIN = '246810'
+ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+check('未设密码前门槛标题为首次设密码', '设置家长密码' in ev("document.getElementById('gateTitle').textContent"))
+check('未解锁时gateContent计算样式为display:none', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+check('未解锁时parentSample无答案DOM', ev("document.getElementById('parentSample').innerText.trim()") == '')
+ev(f"document.getElementById('gatePin').value='{TEST_PIN}';document.getElementById('gatePin2').value='111111';document.getElementById('gateConfirm').click()")
+check('两次密码不一致拒绝解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+ev(f"document.getElementById('gatePin').value='{TEST_PIN}';document.getElementById('gatePin2').value='{TEST_PIN}';document.getElementById('gateConfirm').click()")
+check('设密码成功后解锁', ev("document.getElementById('gateContent').classList.contains('unlocked')"))
+auth_ls = ev("localStorage.getItem('hh3_parent_auth_v1')")
+check('localStorage只存哈希不存明文密码', bool(auth_ls) and TEST_PIN not in auth_ls)
+check('解锁态不在localStorage持久化', ev("localStorage.getItem('hh3_state_v1')") is None or ev("!(JSON.parse(localStorage.getItem('hh3_state_v1')).parentConfirmed)"))
+ev("document.getElementById('gateLock').click()")
+check('点锁定后内容区隐藏且DOM清空', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none' and ev("document.getElementById('parentSample').innerText.trim()") == '')
+ev("document.getElementById('gatePin').value='999999';document.getElementById('gateConfirm').click()")
+check('错误密码拒绝解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") == 'none')
+ev(f"document.getElementById('gatePin').value='{TEST_PIN}';document.getElementById('gateConfirm').click()")
+check('正确密码重新解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") != 'none')
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
 
 check('三空间入口', ev("document.querySelectorAll('.spacebtn').length") == 3)
 check('默认George空间', ev("document.getElementById('space-george').classList.contains('active')"))
@@ -73,10 +102,9 @@ for S in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']:
     check(f'样板{S} 语速调节', ev("document.querySelector('[data-rate=\"0.75\"]').classList.contains('on')"))
     ev("document.querySelector('.act-tab[data-act=\"3\"]').click()")
     check(f'样板{S} 切幕', ev("document.querySelector('.act-panel[data-act=\"3\"]').classList.contains('active')"))
-    # 家长空间
+    # 家长空间（已解锁）
     ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
     ev(f"document.querySelector('#parentPick [data-sample=\"{S}\"]').click()")
-    ev("document.getElementById('gateConfirm').click()")
     p = ev("document.getElementById('parentSample').innerText")
     check(f'样板{S} 家长含参考答案', ev(f"window.HH_DATA.samples['{S}'].feynman[0].answer") in p)
     check(f'样板{S} 家长含逐分钟脚本', '逐分钟陪练脚本' in p)
@@ -108,7 +136,7 @@ check('20课进度可勾选', ev("JSON.parse(localStorage.getItem('hh3_prog')).l
 
 # 进度持久化
 ev("document.querySelector('#networkSample [data-m=\"4\"]').click()")
-cmd('Page.reload'); time.sleep(0.8)
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 check('刷新后进度保留', ev("JSON.parse(localStorage.getItem('hh3_prog')).length") == 1)
 
 # 三空间样板同步（state.sample 为唯一真相源，切选/切换/刷新后一致）
@@ -120,7 +148,7 @@ ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
 check('家长空间同步丝绸之路', '张骞' in ev("document.getElementById('parentSample').innerText") and '逐分钟陪练脚本' in ev("document.getElementById('parentSample').innerText"))
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 check('知识网络同步丝绸之路', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_L14\"]')") and '张骞' in ev("document.getElementById('networkSample').innerText"))
-cmd('Page.reload'); time.sleep(1)
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 check('刷新后三空间同步保持B', ev(synced) and '张骞' in ev("document.getElementById('parentSample').innerText"))
 ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
@@ -138,7 +166,7 @@ for prefix in ['georgePick', 'parentPick', 'networkPick']:
 check('样板链仅引用课次级节点', ev("Object.keys(window.HH_DATA.samples).every(function(s){return window.HH_DATA.samples[s].knowledge.chain.every(function(id){return !!window.HH_DATA.knowledgeNodes[id]})})"))
 def click(sel):
     ev("document.querySelector(" + json.dumps(sel) + ").click()")
-cmd('Page.reload'); time.sleep(1)
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 click('.spacebtn[data-space="network"]')
 click('#networkSample .kn-node[data-node="K_L09"]')
 click('#networkSample [data-m="4"]')
