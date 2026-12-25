@@ -1,5 +1,17 @@
 # HISTORY HIGHWAY 项目约定（长期）
 
+## 交互与汇报纪律（每次回复必须遵守）
+- 开场：每次回复必须以「哥」开头。
+- 语气：冷静、专注、简短有力，不寒暄。
+- 阶段任务完成后按四段汇报，使用全局唯一字母编号分点，核心关键字加粗，单条 ≤100 字：
+  - **核心实现（A1、A2…）**：本轮已落地的改动、关键文件与验证结果。
+  - **架构洞见（B1、B2…）**：架构改进想法、坏味道与可沉淀的镣铐。
+  - **远期（C1、C2…）**：长期演进视角下的架构与产品发力点。
+  - **近期（D1、D2…）**：立即可执行的候选动作与优先级，供哥输入编号拍板。
+- 每轮改动完成后必须执行 `git commit`（小步提交），不把改动留在工作区。
+- 新增行为必须落盘为 `tests/` 中的回归断言；临时脚本不算测试。
+- 门禁拦截时先审视设计，不得靠改写文案规避基线；确需更新基线时在报告中说明理由。
+
 ## 工程结构与构建/测试命令（2026-12-24 规整后）
 - 已接入 harness-shackles 五道硬门禁：file-length / l2-members / protocol-marker / l3-headers / code-smells。
 - 目录：`src/`（build_3.0.py、app-3.0.js）、`tests/`（test_browser.py、test_full.py）、`data/`（content.js、audio-map.json、gen_audio.py、audio/*.mp3）、`assets/`（asset-manifest.json、asset-manager.js）、`scripts/`（门禁 checker）、`config/`（shackles.config.js、code-smells.baseline.json）、`backups/`（2.0 基线工作副本，门禁忽略，build 读取）。
