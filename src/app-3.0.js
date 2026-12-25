@@ -555,7 +555,8 @@
         '<div class="kn-era">' + esc(n.era) + '</div>' +
         '<div class="kn-state">掌握：' + MASTERY[st] + '</div></div>';
       if (i < chain.length - 1) {
-        html += '<div class="kn-edge">→<div class="kn-cause">' + esc(n.edgeToNext || '') + '</div></div>';
+        var edgeTxt = (K.edgeLabels && K.edgeLabels[n.id]) ? K.edgeLabels[n.id] : (n.edgeToNext || '');
+        html += '<div class="kn-edge">→<div class="kn-cause">' + esc(edgeTxt) + '</div></div>';
       }
     });
     html += '</div><div class="kn-detail" id="knDetail"></div>';
