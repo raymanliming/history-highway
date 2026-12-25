@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
-# [OUTPUT]: 执行目录包样板 A/B/C/D/E/G 双空间隔离、外置音频按需加载与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
-# [POS]: tests/ 的全量回归测试，供目录包主交付的双样板回归、外置音频与 2.0 功能保留验证调用
+# [OUTPUT]: 执行目录包样板 A—H 全开放下的三空间隔离、外置音频真实解码加载与 2.0/20课节点回归断言，退出码 0 表示全过，1 表示失败
+# [POS]: tests/ 的全量回归测试，供目录包主交付的全样板回归、外置音频真实可达与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
 import sys, os, json, time, shutil, tempfile, subprocess, urllib.request
@@ -49,7 +49,7 @@ ev("localStorage.clear()"); cmd('Page.reload'); time.sleep(0.8)
 check('三空间入口', ev("document.querySelectorAll('.spacebtn').length") == 3)
 check('默认George空间', ev("document.getElementById('space-george').classList.contains('active')"))
 
-for S in ['A', 'B', 'C', 'D', 'E', 'G']:
+for S in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']:
     # George 空间切换到该样板
     ev(f"document.querySelector('#georgePick [data-sample=\"{S}\"]').click()")
     g = ev("document.getElementById('space-george').innerText")
@@ -58,9 +58,9 @@ for S in ['A', 'B', 'C', 'D', 'E', 'G']:
     check(f'样板{S} George空间无参考答案泄漏', len(leak) == 0, f'泄漏{len(leak)}')
     check(f'样板{S} 播客5幕', ev("document.querySelectorAll('#georgeSample .act-tab').length") == 5)
     check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
-    # 样板A、B视觉资产全部READY
+    # 样板A、B、C视觉资产全部READY；D/E/G/F/H图片待哥生成后转码
     n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
-    expect_ready = 0 if S in ('D', 'E', 'G') else n_slots
+    expect_ready = 0 if S in ('D', 'E', 'G', 'F', 'H') else n_slots
     check(f'样板{S} 视觉资产READY数符合阶段', n_slots == 5 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == expect_ready)
     check(f'样板{S} 真实img无破图', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
     check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
@@ -85,7 +85,7 @@ for S in ['A', 'B', 'C', 'D', 'E', 'G']:
     # 知识网络
     ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
     ev(f"document.querySelector('#networkPick [data-sample=\"{S}\"]').click()")
-    expect_n = {'A': 4, 'B': 3, 'C': 4, 'D': 4, 'E': 4, 'G': 5}[S]
+    expect_n = {'A': 4, 'B': 3, 'C': 4, 'D': 4, 'E': 4, 'F': 3, 'G': 5, 'H': 3}[S]
     check(f'样板{S} 知识节点{expect_n}个', ev("document.querySelectorAll('#networkSample .kn-node').length") == expect_n)
     check(f'样板{S} 节点详情可展开', ev("document.getElementById('knDetail').classList.contains('show')"))
 
@@ -93,6 +93,9 @@ for S in ['A', 'B', 'C', 'D', 'E', 'G']:
 n_ready = ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='READY').length")
 check('真实音频全部READY', n_ready == ev("Object.keys(window.HH_AUDIO).length"), n_ready)
 check('无MISSING_AUDIO', ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='MISSING_AUDIO').length") == 0)
+# 真实音频文件按需可达解码：每样板抽首幕整段与首题答案，确认非 404 且能读出音频时长
+probe_expr = "(async function(){var ids=[];['A','B','C','D','E','F','G','H'].forEach(function(s){ids.push(s+'_POD_1',s+'_F1')});var bad=[];for(var i=0;i<ids.length;i++){var ok=await new Promise(function(res){var a=new Audio();a.preload='metadata';var done=false;a.onloadedmetadata=function(){if(!done){done=true;res(a.duration>0)}};a.onerror=function(){if(!done){done=true;res(false)}};a.src=window.HH_AUDIO[ids[i]].src});if(!ok)bad.push(ids[i]+':'+window.HH_AUDIO[ids[i]].src)}return bad})()"
+check('抽样真实音频文件可加载解码', ev(probe_expr) == [], ev(probe_expr))
 
 # 2.0 功能保留回归
 check('四条因果公路', ev("document.querySelectorAll('.road[data-road]').length") == 4)
@@ -124,7 +127,10 @@ ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 check('切回A三空间同步回A', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_L06\"]')") and ev("document.querySelector('#parentPick .pick.active').dataset.sample") == 'A')
 
 # 课次级知识节点：跨样板共享单一真相源
-check('知识节点为课次级ID', ev("Object.keys(window.HH_DATA.knowledgeNodes).every(function(k){return /^K_L\d{2}$/.test(k)})"))
+check('知识节点为课次级ID', ev("Object.keys(window.HH_DATA.knowledgeNodes).every(function(k){return /^K_L\\d{2}$/.test(k)})"))
+expected_lessons = ['K_L01', 'K_L02', 'K_L03', 'K_L04', 'K_L05', 'K_L06', 'K_L07', 'K_L08', 'K_L09', 'K_L10', 'K_L11', 'K_L12', 'K_L13', 'K_L14', 'K_L15', 'K_L16', 'K_L17', 'K_L18', 'K_L19', 'K_L20']
+check('20课节点全覆盖(K_L01至K_L20)', ev("Object.keys(window.HH_DATA.knowledgeNodes).sort()") == expected_lessons)
+check('跨链prev/next邻居已注入无裸ID', ev("Object.values(window.HH_DATA.knowledgeNodes).every(function(n){return (n.prev||[]).concat(n.next||[]).every(function(id){return !!window.HH_DATA.knowledgeNodes[id]})})"))
 check('样板链仅引用课次级节点', ev("Object.keys(window.HH_DATA.samples).every(function(s){return window.HH_DATA.samples[s].knowledge.chain.every(function(id){return !!window.HH_DATA.knowledgeNodes[id]})})"))
 def click(sel):
     ev("document.querySelector(" + json.dumps(sel) + ").click()")

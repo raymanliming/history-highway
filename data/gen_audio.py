@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-# [INPUT]: 依赖 edge-tts、imageio-ffmpeg 读取 data/content.js 生成神经语音 mp3，写入 data/audio/ 与 data/audio-map.json
-# [OUTPUT]: 按命令行样板代号（A 或 B）更新对应音频文件与映射条目
+# [INPUT]: 依赖 edge-tts、imageio-ffmpeg 读取 data/content.js 按 SAMPLE 生成神经语音 mp3，写入 data/audio/ 与 data/audio-map.json
+# [OUTPUT]: 按命令行样板代号（A—H 等任意 HH_DATA.samples 键）限流生成对应音频文件并更新映射条目
 # [POS]: data/ 的音频生产工具，独立于前端运行时，需联网调用 edge-tts 接口，产物供 build_3.0.py 内嵌
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """真实神经语音生成器：按 sample 生成播客分幕 + 费曼参考答案音频。
-用法：python data/gen_audio.py A  或  python data/gen_audio.py B
+用法：python data/gen_audio.py <样板代号>（如 A、B、F、H）
 绝不伪造音频；失败则如实报错。"""
 import sys, os, json, base64, subprocess, tempfile, asyncio
 import edge_tts, imageio_ffmpeg
@@ -43,15 +43,30 @@ def compress(raw_bytes):
     os.remove(ip); os.remove(op)
     return comp
 
+CONCURRENCY = 4
+MAX_ATTEMPTS = 3
+
 async def main():
-    await asyncio.gather(*[_gen(i, aid, kind, text) for i,(aid,kind,text) in enumerate(items)])
+    sem = asyncio.Semaphore(CONCURRENCY)
+    async def bounded(i, aid, kind, text):
+        async with sem:
+            await _gen(i, aid, kind, text)
+    await asyncio.gather(*[bounded(i, aid, kind, text) for i,(aid,kind,text) in enumerate(items)])
 
 async def _gen(i, aid, kind, text):
-    comm = edge_tts.Communicate(text, VOICE, rate=RATE, pitch=PITCH)
     buf = bytearray()
-    async for chunk in comm.stream():
-        if chunk['type'] == 'audio':
-            buf.extend(chunk['data'])
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            comm = edge_tts.Communicate(text, VOICE, rate=RATE, pitch=PITCH)
+            async for chunk in comm.stream():
+                if chunk['type'] == 'audio':
+                    buf.extend(chunk['data'])
+            break
+        except Exception as e:
+            if attempt >= MAX_ATTEMPTS:
+                raise
+            print(f'[{aid}] 第{attempt}次连接失败，稍后重试: {type(e).__name__}', flush=True)
+            await asyncio.sleep(2 * attempt)
     assert len(buf) > 0, f'空音频: {aid}'
     comp = compress(bytes(buf))
     fname = f'{aid}.mp3'

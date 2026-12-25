@@ -6,3 +6,7 @@ _cdp_profile/
 _cdp_full/
 .venv/
 venv/
+
+HISTORY_HIGHWAY_3.0/
+*.zip
+backups/_gen_fh/

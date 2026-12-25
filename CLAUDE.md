@@ -11,5 +11,5 @@ directory:
 config:
   package.json: type=module，声明 check / baseline / build / test 脚本
   config/shackles.config.js: 门禁目录 src/tests/assets/data/config/scripts，源码后缀 .py/.js/.mjs，单文件上限 800 行
-  构建约定: 在根目录执行 python src/build_3.0.py 生成目录包 HISTORY_HIGHWAY_3.0/index.html（主交付，content/<样板>.js + audio/<样板>/*.mp3 外置按需加载，可 file:// 双击离线运行）；python src/build_3.0.py --single 生成单文件备份 HISTORY_HIGHWAY_3.0.html；STAGE 常量控制开放样板列表（当前 A、B、C、D、E、G）
+  构建约定: 在根目录执行 python src/build_3.0.py 生成目录包 HISTORY_HIGHWAY_3.0/index.html（主交付，content/<样板>.js + audio/<样板>/*.mp3 外置按需加载，可 file:// 双击离线运行）；python src/build_3.0.py --single 生成单文件备份 HISTORY_HIGHWAY_3.0.html；STAGE 常量控制开放样板列表（当前 A、B、C、D、E、F、G、H 八样板覆盖 20/20 课）
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

@@ -9,7 +9,7 @@ import argparse, json, os, base64, shutil
 BASE = 'backups/HISTORY_HIGHWAY_2.0_workcopy_20261224.html'
 OUT_DIR = 'HISTORY_HIGHWAY_3.0'
 OUT_SINGLE = 'HISTORY_HIGHWAY_3.0.html'
-STAGE = ['A', 'B', 'C', 'D', 'E', 'G']
+STAGE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 ASSET_ROOT = 'HISTORY_HIGHWAY_3.0_视觉资产包_首批'
 
 base = open(BASE, encoding='utf-8').read()
@@ -160,7 +160,7 @@ TOOLS_JS = '''(function(){
 })();'''
 
 FOOTER = '''<footer><b>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</b>　|　统编人教版《中国历史 七年级 上册》2024年8月第1版<br>
-当前开放样板：A、B、C、D、E、G · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
+当前开放样板：A、B、C、D、E、F、G、H（20课全覆盖） · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
 
 MANIFEST = '''{
   "name": "HISTORY HIGHWAY 3.0 · George 历史知识高速公路",
@@ -178,8 +178,8 @@ SW_JS = '''/*[INPUT]: 依赖同源缓存与 install/activate/fetch 事件
 [OUTPUT]: 缓存目录包外壳与已开放样板资源，离线可用
 [POS]: PWA 离线缓存层，仅在 http(s) 下注册
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md*/
-var CACHE = 'hh3-v1';
-var CORE = ['./', './index.html', './content.js', './app-3.0.js', './asset-manager.js'];
+var CACHE = 'hh3-v2';
+var CORE = CORE_PLACEHOLDER;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
 });
@@ -212,7 +212,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 def build_content_script(asset_manifest_obj):
     """目录包：每个样板一个 content/<id>.js；单文件：内嵌全部开放的 content_data。"""
     payload = {'version': content_data['version'], 'registry': [], 'knowledgeNodes': {}, 'samples': {}}
-    payload['knowledgeNodes'] = content_data['knowledgeNodes']
+    payload['knowledgeNodes'] = {k: content_data['knowledgeNodes'][k] for r in content_data['registry'] for k in content_data['samples'][r['id']]['knowledge']['chain'] if k in content_data['knowledgeNodes']}
     for r in content_data['registry']:
         kid = r['id']
         payload['registry'].append(r)
@@ -233,9 +233,9 @@ def build_audio_map(single):
             else:
                 audio_obj[aid] = {'data': None, 'kind': meta['kind'], 'status': 'MISSING_AUDIO'}
         else:
-            rel = aid + '.mp3'
+            rel = meta.get('sample', '') + '/' + aid + '.mp3'
             audio_obj[aid] = {
-                'src': 'audio/' + rel,
+                'src': './audio/' + rel,
                 'kind': meta['kind'],
                 'status': 'READY' if os.path.exists(p) else 'MISSING_AUDIO'
             }
@@ -258,6 +258,14 @@ BOOTSTRAP_JS = '''window.__HH_SAMPLE_BOOTSTRAP__ = function (D, AUDIO) {
         if (nodes[id]) D.knowledgeNodes[id] = nodes[id];
       });
     }
+  });
+  var openIds = Object.keys(D.knowledgeNodes);
+  openIds.forEach(function (id) {
+    var n = nodes[id];
+    if (!n) return;
+    (n.prev || []).concat(n.next || []).forEach(function (nb) {
+      if (nodes[nb]) D.knowledgeNodes[nb] = nodes[nb];
+    });
   });
   Object.keys(AUDIO).forEach(function (id) {
     var rec = AUDIO[id];
@@ -342,7 +350,8 @@ def build_dir(asset_manifest_obj):
     with open(OUT_DIR + '/manifest.webmanifest', 'w', encoding='utf-8') as f:
         f.write(MANIFEST)
     with open(OUT_DIR + '/sw.js', 'w', encoding='utf-8') as f:
-        f.write(SW_JS)
+        core_list = ['./', './index.html', './manifest.webmanifest'] + ['./content/' + r['id'] + '.js' for r in content_data['registry']]
+        f.write(SW_JS.replace('CORE_PLACEHOLDER', json.dumps(core_list, ensure_ascii=False)))
     audio_json = json.dumps(build_audio_map(False), ensure_ascii=False, separators=(',', ':'))
     doc = html_doc(False, local_manifest_json, audio_json, '\n'.join(sample_tags))
     with open(OUT_DIR + '/index.html', 'w', encoding='utf-8') as f:
