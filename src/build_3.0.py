@@ -9,7 +9,7 @@ import argparse, json, os, base64, shutil
 BASE = 'backups/HISTORY_HIGHWAY_2.0_workcopy_20261224.html'
 OUT_DIR = 'HISTORY_HIGHWAY_3.0'
 OUT_SINGLE = 'HISTORY_HIGHWAY_3.0.html'
-STAGE = ['A', 'B', 'C']
+STAGE = ['A', 'B', 'C', 'G']
 ASSET_ROOT = 'HISTORY_HIGHWAY_3.0_视觉资产包_首批'
 
 base = open(BASE, encoding='utf-8').read()
@@ -160,7 +160,7 @@ TOOLS_JS = '''(function(){
 })();'''
 
 FOOTER = '''<footer><b>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</b>　|　统编人教版《中国历史 七年级 上册》2024年8月第1版<br>
-当前开放样板：A、B、C · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
+当前开放样板：A、B、C、G · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
 
 MANIFEST = '''{
   "name": "HISTORY HIGHWAY 3.0 · George 历史知识高速公路",
