@@ -22,7 +22,7 @@
       "schematic": false,
       "alt": "西周时期周王在礼仪场合册封诸侯，贵族列席，体现分封政治秩序。",
       "caption": "西周分封：周王通过宗亲、功臣与盟友建立分封关系（假设情境插画）",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "A02",
@@ -37,7 +37,7 @@
       "schematic": true,
       "alt": "以宗族与封国层级呈现西周政治关系网络的概念场景。",
       "caption": "封国与宗法：周王室、诸侯、卿大夫的层级与血缘纽带（概念示意图）",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "A03",
@@ -52,7 +52,7 @@
       "schematic": false,
       "alt": "春秋战国时期多个诸侯国城邑并立，呈现政治格局变化。",
       "caption": "春秋战国：群雄并立、旧秩序松动",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "A04",
@@ -67,7 +67,7 @@
       "schematic": false,
       "alt": "秦代地方官员在县廷处理简牍文书，体现郡县治理方式。",
       "caption": "秦朝郡县：中央派官治理，官员由中央任免",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "A05",
@@ -83,7 +83,7 @@
       "optional": true,
       "alt": "西周分封礼仪与秦代郡县行政场景的视觉对照。",
       "caption": "制度对照：西周分封礼仪 与 秦代郡县行政（可选配图）",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "B01",
