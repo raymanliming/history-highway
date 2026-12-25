@@ -1,0 +1,12 @@
+{
+  "name": "history-highway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-all.js",
+    "baseline": "node scripts/write-baseline.js",
+    "build": "python src/build_3.0.py",
+    "test": "python tests/test_browser.py HISTORY_HIGHWAY_3.0.html A"
+  }
+}

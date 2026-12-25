@@ -1,0 +1,113 @@
+# -*- coding: utf-8 -*-
+# [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取根目录 HISTORY_HIGHWAY_3.0.html，访问 file:// 页面
+# [OUTPUT]: 执行样板 A/B 双空间隔离、81 段音频与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
+# [POS]: tests/ 的全量回归测试，供 STAGE='AB' 构建后的双样板回归与 2.0 功能保留验证调用
+# [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+"""3.0 全量功能与回归测试（真实 Chrome CDP）。"""
+import sys, os, json, time, shutil, tempfile, subprocess, urllib.request
+import websocket
+
+PORT = 9340
+CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+url = 'file:///' + os.path.abspath('HISTORY_HIGHWAY_3.0.html').replace('\\', '/')
+PROFILE_DIR = tempfile.mkdtemp(prefix='hh-cdp-full-')
+proc = subprocess.Popen([
+    CHROME, '--headless', '--disable-gpu', '--no-sandbox',
+    f'--remote-debugging-port={PORT}', '--user-data-dir=' + PROFILE_DIR,
+    '--window-size=1440,1000', url
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def wsurl():
+    for _ in range(50):
+        try:
+            for t in json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json', timeout=1)):
+                if t.get('type') == 'page' and 'HISTORY' in t.get('url', ''):
+                    return t['webSocketDebuggerUrl']
+        except Exception: pass
+        time.sleep(0.2)
+    raise RuntimeError('CDP连接失败')
+
+ws = websocket.create_connection(wsurl(), timeout=15)
+mid = [0]
+def cmd(method, params=None):
+    mid[0] += 1
+    ws.send(json.dumps({'id': mid[0], 'method': method, 'params': params or {}}))
+    while True:
+        m = json.loads(ws.recv())
+        if m.get('id') == mid[0]: return m
+def ev(e):
+    return cmd('Runtime.evaluate', {'expression': e, 'returnByValue': True, 'awaitPromise': True}).get('result', {}).get('result', {}).get('value')
+
+results = []
+def check(name, cond, detail=''):
+    results.append((name, bool(cond), detail))
+    print(('PASS' if cond else 'FAIL'), '|', name, ('| '+str(detail)) if detail else '')
+
+time.sleep(1.0)
+ev("localStorage.clear()"); cmd('Page.reload'); time.sleep(0.8)
+
+check('三空间入口', ev("document.querySelectorAll('.spacebtn').length") == 3)
+check('默认George空间', ev("document.getElementById('space-george').classList.contains('active')"))
+
+for S in ['A', 'B']:
+    # George 空间切换到该样板
+    ev(f"document.querySelector('#georgePick [data-sample=\"{S}\"]').click()")
+    g = ev("document.getElementById('space-george').innerText")
+    ans = ev(f"window.HH_DATA.samples['{S}'].feynman.map(q=>q.answer)")
+    leak = [a for a in ans if a in g]
+    check(f'样板{S} George空间无参考答案泄漏', len(leak) == 0, f'泄漏{len(leak)}')
+    check(f'样板{S} 播客5幕', ev("document.querySelectorAll('#georgeSample .act-tab').length") == 5)
+    check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
+    check(f'样板{S} 视觉资产5插槽降级', ev("document.querySelectorAll('[data-asset-status=\"MISSING_ASSET\"]').length") == 5)
+    check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
+    # 一级/二级提示
+    ev("document.querySelector('[data-hint=\"1\"]').click()")
+    ev("document.querySelector('[data-hint=\"2\"]').click()")
+    check(f'样板{S} 两级提示可展开', ev("document.querySelectorAll('.hint-box.show').length") == 2)
+    # 语速/切幕
+    ev("document.querySelector('[data-rate=\"0.75\"]').click()")
+    check(f'样板{S} 语速调节', ev("document.querySelector('[data-rate=\"0.75\"]').classList.contains('on')"))
+    ev("document.querySelector('.act-tab[data-act=\"3\"]').click()")
+    check(f'样板{S} 切幕', ev("document.querySelector('.act-panel[data-act=\"3\"]').classList.contains('active')"))
+    # 家长空间
+    ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+    ev(f"document.querySelector('#parentPick [data-sample=\"{S}\"]').click()")
+    ev("document.getElementById('gateConfirm').click()")
+    p = ev("document.getElementById('parentSample').innerText")
+    check(f'样板{S} 家长含参考答案', ev(f"window.HH_DATA.samples['{S}'].feynman[0].answer") in p)
+    check(f'样板{S} 家长含逐分钟脚本', '逐分钟陪练脚本' in p)
+    check(f'样板{S} 家长含完整讲稿', '完整播客讲稿' in p)
+    check(f'样板{S} 家长8个答案朗读按钮', ev("document.querySelectorAll('#parentSample [data-ans]').length") == 8)
+    # 知识网络
+    ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+    ev(f"document.querySelector('#networkPick [data-sample=\"{S}\"]').click()")
+    expect_n = 4 if S == 'A' else 3
+    check(f'样板{S} 知识节点{expect_n}个', ev("document.querySelectorAll('#networkSample .kn-node').length") == expect_n)
+    check(f'样板{S} 节点详情可展开', ev("document.getElementById('knDetail').classList.contains('show')"))
+
+# 音频映射与真实文件
+n_ready = ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='READY').length")
+check('真实音频81段全部READY', n_ready == 81, n_ready)
+check('无MISSING_AUDIO', ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='MISSING_AUDIO').length") == 0)
+
+# 2.0 功能保留回归
+check('四条因果公路', ev("document.querySelectorAll('.road[data-road]').length") == 4)
+check('20课进度网格', ev("document.querySelectorAll('#progGrid .pcell').length") == 20)
+check('字号/专注/打印工具', ev("['fontBtn','focusBtn','printBtn'].every(id=>!!document.getElementById(id))"))
+ev("document.querySelector('[data-road]').click()")
+check('公路展开交互', ev("document.querySelector('[data-road]').classList.contains('open')"))
+ev("document.querySelector('#progGrid .pcell').click()")
+check('20课进度可勾选', ev("JSON.parse(localStorage.getItem('hh3_prog')).length") == 1)
+
+# 进度持久化
+ev("document.querySelector('#networkSample [data-m=\"4\"]').click()")
+cmd('Page.reload'); time.sleep(0.8)
+check('刷新后进度保留', ev("JSON.parse(localStorage.getItem('hh3_prog')).length") == 1)
+
+ws.close(); proc.terminate()
+try: proc.wait(timeout=5)
+except Exception: proc.kill()
+shutil.rmtree(PROFILE_DIR, ignore_errors=True)
+passed = sum(1 for _, c, _ in results if c)
+print(f'\n=== 全量结果：{passed}/{len(results)} 通过 ===')
+sys.exit(0 if passed == len(results) else 1)

@@ -1,0 +1,140 @@
+# -*- coding: utf-8 -*-
+# [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取命令行 HTML 文件名与样板代号，访问 file:// 页面
+# [OUTPUT]: 执行 31 项三空间与隔离断言，退出码 0 表示全过，1 表示存在失败项
+# [POS]: tests/ 的单样板浏览器交互测试，验证 George 空间零答案泄漏、播客控件、家长门槛与进度持久化
+# [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+"""真实浏览器交互测试（Chrome DevTools Protocol）。
+用法：python test_browser.py <html文件名> [A|B]
+启动 Chrome 无头实例，实际点击与断言，不伪造结果。"""
+import sys, os, json, time, shutil, tempfile, subprocess, urllib.request
+import websocket
+
+HTML = sys.argv[1] if len(sys.argv) > 1 else 'HISTORY_HIGHWAY_3.0.html'
+SAMPLE = sys.argv[2] if len(sys.argv) > 2 else 'A'
+PORT = 9333
+CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
+url = 'file:///' + os.path.abspath(HTML).replace('\\', '/')
+PROFILE_DIR = tempfile.mkdtemp(prefix='hh-cdp-')
+
+proc = subprocess.Popen([
+    CHROME, '--headless', '--disable-gpu', '--no-sandbox',
+    f'--remote-debugging-port={PORT}', '--user-data-dir=' + PROFILE_DIR,
+    '--window-size=1440,1000', url
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def get_ws():
+    for _ in range(50):
+        try:
+            tabs = json.load(urllib.request.urlopen(f'http://127.0.0.1:{PORT}/json', timeout=1))
+            for t in tabs:
+                if t.get('type') == 'page' and 'HISTORY' in t.get('url', ''):
+                    return t['webSocketDebuggerUrl']
+        except Exception:
+            time.sleep(0.2)
+    raise RuntimeError('无法连接 Chrome CDP')
+
+ws = websocket.create_connection(get_ws(), timeout=15)
+mid = [0]
+def cmd(method, params=None):
+    mid[0] += 1
+    ws.send(json.dumps({'id': mid[0], 'method': method, 'params': params or {}}))
+    while True:
+        msg = json.loads(ws.recv())
+        if msg.get('id') == mid[0]:
+            return msg
+
+def ev(expr):
+    r = cmd('Runtime.evaluate', {'expression': expr, 'returnByValue': True, 'awaitPromise': True})
+    return r.get('result', {}).get('result', {}).get('value')
+
+results = []
+def check(name, cond, detail=''):
+    results.append((name, bool(cond), detail))
+    print(('PASS' if cond else 'FAIL'), '|', name, ('| '+str(detail)) if detail else '')
+
+time.sleep(1.0)
+# 清除上次测试残留的本地状态，保证确定性
+ev("localStorage.clear()")
+cmd('Page.reload')
+time.sleep(0.8)
+# 1. 三空间存在与默认激活
+check('三空间入口存在', ev("document.querySelectorAll('.spacebtn').length") == 3)
+check('默认George空间激活', ev("document.getElementById('space-george').classList.contains('active')"))
+
+# 2. George空间不含参考答案 / 家长讲稿 / 答案性提示
+g = ev("document.getElementById('space-george').innerText")
+ansA = ev("window.HH_DATA.samples.A.feynman.map(q=>q.answer)")
+leak = [a for a in ansA if a in g]
+check('George空间不含任何费曼参考答案', len(leak) == 0, f'泄漏{len(leak)}条')
+check('George空间不含家长逐分钟脚本', '逐分钟陪练脚本' not in g)
+check('George空间不含常见误解/观察表', '家长观察记录表' not in g and '常见误解与纠偏' not in g)
+
+# 3. 分幕播客
+check('播客5幕标签', ev("document.querySelectorAll('#georgeSample .act-tab').length") == 5)
+check('默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
+# 语速调节
+ev("document.querySelector('[data-rate=\"1.25\"]').click()")
+check('语速按钮可切换', ev("document.querySelector('[data-rate=\"1.25\"]').classList.contains('on')"))
+# 切幕
+ev("document.querySelector('.act-tab[data-act=\"2\"]').click()")
+check('切幕生效', ev("document.querySelector('.act-panel[data-act=\"2\"]').classList.contains('active')"))
+# 暂停/继续/停止按钮存在
+check('播放/暂停/继续/停止/文字显隐控件齐全',
+      ev("['playall','pause','resume','stop','toggletext'].every(c=>!!document.querySelector('[data-pod=\"'+c+'\"]'))"))
+
+# 4. 费曼8题 + 两级提示 + 自评
+fq = ev("document.querySelectorAll('#georgeSample .fq-card').length")
+check('费曼8道题', fq == 8, fq)
+ev("document.querySelector('[data-hint=\"1\"]').click()")
+check('一级提示展开', ev("document.querySelector('.hint-box[id^=\"h1-\"]').classList.contains('show')"))
+ev("document.querySelector('[data-hint=\"2\"]').click()")
+check('二级提示展开', ev("document.querySelector('.hint-box[id^=\"h2-\"]').classList.contains('show')"))
+ev("document.querySelector('[data-rate-val=\"got\"]').click()")
+check('自评按钮写入进度', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).fq_A_F1") == 'got')
+
+# 5. 真实音频映射
+n_audio = ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='READY').length")
+check('真实音频READY数量=39', n_audio == 39, n_audio)
+check('音频唯一ID映射存在', ev("!!window.HH_AUDIO['A_POD_1'] && !!window.HH_AUDIO['A_F1']"))
+
+# 6. 家长确认门槛 + 隔离
+ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+check('家长门槛默认显示', ev("getComputedStyle(document.getElementById('gateCard')).display") != 'none')
+check('门槛声明非安全认证', '不构成任何安全认证' in ev("document.getElementById('gateCard').innerText"))
+check('未确认时家长内容隐藏', ev("document.getElementById('gateContent').classList.contains('unlocked')") == False)
+ev("document.getElementById('gateConfirm').click()")
+check('确认后解锁', ev("document.getElementById('gateContent').classList.contains('unlocked')"))
+p = ev("document.getElementById('parentSample').innerText")
+check('家长空间含参考答案', ev("window.HH_DATA.samples.A.feynman[0].answer") in p)
+check('家长空间含逐分钟脚本', '逐分钟陪练脚本' in p)
+check('家长空间含答案朗读按钮', ev("document.querySelectorAll('#parentSample [data-ans]').length") == 8)
+
+# 7. 知识网络真实关联
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+check('知识节点4个', ev("document.querySelectorAll('#networkSample .kn-node').length") == 4)
+check('连接标签含真实因果', '生产力发展' in ev("document.getElementById('networkSample').innerText") or '诸侯势力增强' in ev("document.getElementById('networkSample').innerText"))
+ev("document.querySelector('#networkSample .kn-node[data-node=\"K_A6\"]').click()")
+check('节点详情显示商鞅变法', '商鞅' in ev("document.getElementById('knDetail').innerText"))
+ev("document.querySelector('#knDetail [data-m=\"3\"]').click()")
+check('掌握状态写入进度', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).kn_K_A6") == 3)
+
+# 8. 进度刷新持久化
+cmd('Page.reload')
+time.sleep(1.0)
+check('刷新后自评保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).fq_A_F1") == 'got')
+check('刷新后家长确认保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).parentConfirmed") == True)
+
+# 9. 视觉资产降级（样板A有5个资产A01-A05，全部MISSING_ASSET）
+n_slots = ev("document.querySelectorAll('[data-asset-status=\"MISSING_ASSET\"]').length")
+check('样板A视觉资产5插槽降级', n_slots == 5, n_slots)
+check('无破图img', ev("document.querySelectorAll('img.asset-img').length") == 0)
+
+ws.close()
+proc.terminate()
+try: proc.wait(timeout=5)
+except Exception: proc.kill()
+shutil.rmtree(PROFILE_DIR, ignore_errors=True)
+
+passed = sum(1 for _, c, _ in results if c)
+print(f'\n=== 结果：{passed}/{len(results)} 通过 ===')
+sys.exit(0 if passed == len(results) else 1)

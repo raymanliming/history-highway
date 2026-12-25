@@ -1,0 +1,564 @@
+/*
+[INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage 与浏览器 Audio/speechSynthesis 接口
+[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练、知识网络），写入本地进度键 hh3_state_v1
+[POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进 HISTORY_HIGHWAY_3.0.html，只渲染孩子空间允许可见的内容
+[PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+*/
+/* ============================================================
+ * HISTORY HIGHWAY 3.0 · 三空间应用逻辑
+ * 数据：window.HH_DATA / window.HH_AUDIO / window.HH_ASSET_MANIFEST
+ * 原则：内容由数据渲染；孩子空间不渲染参考答案与家长讲稿；
+ *       音频按需加载、缺失降级；进度本地保存；不伪造状态。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var D = window.HH_DATA, AUDIO = window.HH_AUDIO || {}, ASSETS = window.HHAssets;
+  var LS = 'hh3_state_v1';
+  var state = load();
+  function load() {
+    try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; }
+  }
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // ---------- 音频引擎：唯一 ID -> 资源，按需加载，统一支持暂停/继续/停止/调速 ----------
+  // player.mode: 'real'（真实神经语音）| 'tts'（浏览器合成降级/脚本朗读）| null
+  var player = { audio: null, id: null, rate: 1, mode: null, ttsText: '', ttsBtn: null };
+  function audioSrc(id) {
+    return (AUDIO[id] && AUDIO[id].data) ? AUDIO[id].data : null;
+  }
+  function resetSpeakBtns() {
+    document.querySelectorAll('.mini-speak.playing').forEach(function (b) {
+      b.classList.remove('playing');
+      b.textContent = b.getAttribute('data-label') || '朗读';
+    });
+    if (player.ttsBtn) {
+      player.ttsBtn.classList.remove('playing');
+      player.ttsBtn.textContent = player.ttsBtn.getAttribute('data-label') || '朗读';
+    }
+    player.ttsBtn = null;
+  }
+  function stopAudio() {
+    if (player.audio) { try { player.audio.pause(); } catch (e) {} }
+    if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    player.audio = null; player.id = null; player.mode = null; player.ttsText = '';
+    resetSpeakBtns();
+    clearActHighlight();
+  }
+  function clearActHighlight() {
+    document.querySelectorAll('.act-text p.speaking').forEach(function (x) { x.classList.remove('speaking'); });
+  }
+  /** 播放音频ID；缺失时用 speechSynthesis 降级（不阻塞交互） */
+  function playAudioId(id, opt) {
+    opt = opt || {};
+    stopAudio();
+    var src = audioSrc(id);
+    if (src) {
+      var a = new Audio(src);
+      a.playbackRate = player.rate;
+      player.audio = a; player.id = id; player.mode = 'real';
+      a.onended = function () { player.audio = null; player.id = null; player.mode = null; if (opt.onEnd) opt.onEnd(); };
+      a.onerror = function () { player.audio = null; player.id = null; player.mode = null; ttsFallback(opt.fallbackText || ''); };
+      a.play().catch(function () { player.audio = null; player.id = null; player.mode = null; ttsFallback(opt.fallbackText || ''); });
+      return 'real';
+    }
+    ttsFallback(opt.fallbackText || '', null, opt.onEnd);
+    return 'fallback';
+  }
+  /** 统一 TTS 合成入口：纳入 player 状态机，支持暂停/继续/停止/调速 */
+  function speakTTS(text, btn, onEnd) {
+    if (!text || !('speechSynthesis' in window)) return;
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = player.rate;
+    player.mode = 'tts'; player.ttsText = text; player.ttsBtn = btn || null;
+    if (btn) { btn.classList.add('playing'); btn.textContent = '停止'; }
+    u.onend = function () {
+      if (player.mode === 'tts' && player.ttsText === text) {
+        player.mode = null; player.ttsText = '';
+        if (player.ttsBtn === btn) { player.ttsBtn = null; }
+      }
+      if (btn) { btn.classList.remove('playing'); btn.textContent = btn.getAttribute('data-label') || '朗读'; }
+      if (onEnd) onEnd();
+    };
+    u.onerror = function () {
+      if (btn) { btn.classList.remove('playing'); btn.textContent = btn.getAttribute('data-label') || '朗读'; }
+    };
+    window.speechSynthesis.speak(u);
+  }
+  function ttsFallback(text, btn, onEnd) { speakTTS(text, btn, onEnd); }
+  function pauseAudio() {
+    if (player.mode === 'real' && player.audio) { try { player.audio.pause(); } catch (e) {} }
+    else if (player.mode === 'tts' && 'speechSynthesis' in window) { try { window.speechSynthesis.pause(); } catch (e) {} }
+  }
+  function resumeAudio() {
+    if (player.mode === 'real' && player.audio) { try { player.audio.play(); } catch (e) {} }
+    else if (player.mode === 'tts' && 'speechSynthesis' in window) { try { window.speechSynthesis.resume(); } catch (e) {} }
+  }
+  function setRate(r) {
+    player.rate = r;
+    if (player.mode === 'real' && player.audio) {
+      try { player.audio.playbackRate = r; } catch (e) {}
+    } else if (player.mode === 'tts' && player.ttsText) {
+      // 浏览器合成无法对已排队的 utterance 动态变速，按新语速重播当前文本
+      var txt = player.ttsText, btn = player.ttsBtn;
+      speakTTS(txt, btn);
+    }
+  }
+  /** 朗读任意文字（家长长脚本按需朗读：浏览器合成，纳入统一状态机） */
+  function speakText(text, btn) {
+    if (!('speechSynthesis' in window)) { if (btn) btn.textContent = '不支持朗读'; return; }
+    if (btn && btn.classList.contains('playing')) { stopAudio(); return; }
+    stopAudio();
+    document.querySelectorAll('.mini-speak.playing').forEach(function (b) {
+      b.classList.remove('playing'); b.textContent = '朗读';
+    });
+    speakTTS(text, btn);
+  }
+
+  // ---------- 播放控制条 ----------
+  function playerBarHTML() {
+    return '<div class="pod-bar">' +
+      '<button class="pod-btn main" data-pod="playall">▶ 播放本幕</button>' +
+      '<button class="pod-btn" data-pod="pause">暂停</button>' +
+      '<button class="pod-btn" data-pod="resume">继续</button>' +
+      '<button class="pod-btn" data-pod="stop">停止</button>' +
+      '<button class="pod-btn" data-pod="toggletext">隐藏文字</button>' +
+      '<div class="pod-speed">语速' +
+        '<button data-rate="0.75">慢</button>' +
+        '<button data-rate="1" class="on">正常</button>' +
+        '<button data-rate="1.25">快</button>' +
+      '</div><span class="pod-progress" id="podStatus">就绪</span></div>';
+  }
+  function bindPlayerBar(root, sampleKey) {
+    var S = D.samples[sampleKey], acts = S.podcast.acts;
+    function curAct() {
+      var el = root.querySelector('.act-tab.active');
+      return el ? parseInt(el.getAttribute('data-act'), 10) : 0;
+    }
+    root.querySelectorAll('[data-pod]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var cmd = b.getAttribute('data-pod');
+        var idx = curAct(), act = acts[idx];
+        if (cmd === 'playall') {
+          playActSequential(root, sampleKey, idx);
+        } else if (cmd === 'pause') {
+          pauseAudio(); root.querySelector('#podStatus').textContent = '已暂停';
+        } else if (cmd === 'resume') {
+          resumeAudio(); root.querySelector('#podStatus').textContent = '播放中';
+        } else if (cmd === 'stop') {
+          stopAudio(); root.querySelector('#podStatus').textContent = '已停止';
+        } else if (cmd === 'toggletext') {
+          var t = root.querySelector('.act-text');
+          var hidden = t.classList.toggle('hidden-text');
+          b.textContent = hidden ? '显示文字' : '隐藏文字';
+        }
+      });
+    });
+    root.querySelectorAll('[data-rate]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var r = parseFloat(b.getAttribute('data-rate'));
+        setRate(r);
+        root.querySelectorAll('[data-rate]').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+    root.querySelectorAll('.act-tab').forEach(function (t) {
+      t.addEventListener('click', function () {
+        stopAudio();
+        var idx = parseInt(t.getAttribute('data-act'), 10);
+        root.querySelectorAll('.act-tab').forEach(function (x) { x.classList.remove('active'); });
+        root.querySelectorAll('.act-panel').forEach(function (x) { x.classList.remove('active'); });
+        t.classList.add('active');
+        root.querySelector('.act-panel[data-act="' + idx + '"]').classList.add('active');
+        root.querySelector('#podStatus').textContent = '就绪';
+      });
+    });
+    root.querySelectorAll('[data-par]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var idx = curAct(), act = acts[idx], pi = parseInt(b.getAttribute('data-par'), 10);
+        var text = act.paragraphs[pi];
+        var p = b.closest('p');
+        // 先启动播放（内部 stopAudio 会清高亮），再加高亮，避免被自身清除
+        var kind = playAudioId(act.audioId + '_P' + pi, {
+          fallbackText: text,
+          onEnd: function () { p.classList.remove('speaking'); }
+        });
+        root.querySelectorAll('.act-text p').forEach(function (x) { x.classList.remove('speaking'); });
+        p.classList.add('speaking');
+        root.querySelector('#podStatus').textContent = kind === 'real'
+          ? '朗读段落 ' + (pi + 1)
+          : '浏览器合成降级 · 段落 ' + (pi + 1);
+      });
+    });
+  }
+  /** 分幕连播：逐段真实音频顺序播放并精确高亮，播完自动进入下一幕 */
+  function playActSequential(root, sampleKey, startIdx) {
+    var acts = D.samples[sampleKey].podcast.acts;
+    function stepAct(ai) {
+      if (ai >= acts.length) { root.querySelector('#podStatus').textContent = '播客已播完'; return; }
+      root.querySelectorAll('.act-tab').forEach(function (x) { x.classList.toggle('active', parseInt(x.getAttribute('data-act'), 10) === ai); });
+      root.querySelectorAll('.act-panel').forEach(function (x) { x.classList.toggle('active', parseInt(x.getAttribute('data-act'), 10) === ai); });
+      var act = acts[ai];
+      var paras = root.querySelectorAll('.act-panel[data-act="' + ai + '"] .act-text p');
+      root.querySelector('#podStatus').textContent = '第' + (ai + 1) + '幕';
+      function stepPar(pi) {
+        if (pi >= act.paragraphs.length) { stepAct(ai + 1); return; }
+        var p = paras[pi];
+        var id = act.audioId + '_P' + pi;
+        // 先播放（内部 stopAudio 清高亮），再高亮当前段，避免被自身清除
+        var kind = playAudioId(id, { fallbackText: act.paragraphs[pi] });
+        paras.forEach(function (x) { x.classList.remove('speaking'); });
+        if (p) p.classList.add('speaking');
+        if (player.audio) {
+          player.audio.onended = function () {
+            player.audio = null; player.id = null;
+            stepPar(pi + 1);
+          };
+        } else {
+          // 降级：不自动跳段，避免未核实的同步进度
+          root.querySelector('#podStatus').textContent = '浏览器合成降级 · 本段';
+        }
+      }
+      stepPar(0);
+    }
+    stepAct(startIdx);
+  }
+
+  // ---------- 空间切换 ----------
+  function switchSpace(name) {
+    document.querySelectorAll('.spacebtn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-space') === name);
+    });
+    document.querySelectorAll('.space').forEach(function (s) {
+      s.classList.toggle('active', s.id === 'space-' + name);
+    });
+    stopAudio();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  document.querySelectorAll('.spacebtn').forEach(function (b) {
+    b.addEventListener('click', function () { switchSpace(b.getAttribute('data-space')); });
+  });
+
+  // ============ George 学习空间 ============
+  function renderGeorge(sampleKey) {
+    var S = D.samples[sampleKey];
+    var host = document.getElementById('georgeSample');
+    var actsTabs = S.podcast.acts.map(function (a, i) {
+      return '<button class="act-tab' + (i === 0 ? ' active' : '') + '" data-act="' + i + '">' + esc(a.title) + '</button>';
+    }).join('');
+    var actsPanels = S.podcast.acts.map(function (a, i) {
+      var ps = a.paragraphs.map(function (p, pi) {
+        return '<p>' + esc(p) + ' <button class="mini-speak" data-par="' + pi + '">朗读</button></p>';
+      }).join('');
+      return '<div class="act-panel' + (i === 0 ? ' active' : '') + '" data-act="' + i + '"><h3>' + esc(a.title) + '</h3><div class="act-text">' + ps + '</div></div>';
+    }).join('');
+
+    // 费曼题：两级提示 + 自评，不含参考答案
+    var fqCards = S.feynman.map(function (q, i) {
+      var rec = state['fq_' + q.id] || '';
+      function rateBtn(v, label, cls) {
+        return '<button class="rate-btn ' + cls + (rec === v ? ' on' : '') + '" data-fq="' + q.id + '" data-rate-val="' + v + '">' + label + '</button>';
+      }
+      return '<div class="card span-12 fq-card">' +
+        '<div class="fq-head"><span class="fq-idx">' + (i + 1) + '</span><span class="fq-q">' + esc(q.q) + '</span></div>' +
+        '<div class="fq-goal">回答目标：' + esc(q.goal) + '　·　关联 ' + esc(q.link) + '</div>' +
+        '<div class="fq-hints">' +
+          '<button class="hint-btn" data-hint="1" data-q="' + q.id + '">一级方向提示</button>' +
+          '<button class="hint-btn" data-hint="2" data-q="' + q.id + '">二级关键词提示</button>' +
+          '<div class="hint-box" id="h1-' + q.id + '"><b>方向：</b>' + esc(q.hint1) + '</div>' +
+          '<div class="hint-box" id="h2-' + q.id + '"><b>关键词：</b>' + esc(q.hint2) + '</div>' +
+        '</div>' +
+        '<div class="fq-rate"><span class="rlabel">说完自己评：</span>' +
+          rateBtn('got', '我会了', '') + rateBtn('unsure', '不确定', '') + rateBtn('again', '再听一次', 'again') +
+        '</div></div>';
+    }).join('');
+
+    var dualRows = S.dualTranslate.map(function (p) {
+      return '<div class="dict-row"><span>' + esc(p[0]) + '</span><span class="mid">→</span><span class="rt">' + esc(p[1]) + '</span></div>';
+    }).join('');
+
+    var microQs = S.micro.questions.map(function (q, i) {
+      return '<div class="qblock"><div class="qtag">第' + (i + 1) + '问</div><div class="qtext">' + esc(q) + '</div></div>';
+    }).join('');
+    var microOutline = S.micro.outline.map(function (o) { return '<div>' + esc(o) + '</div>'; }).join('');
+
+    // 实验与图廊复用 2.0 结构（按样板给出）
+    var exp = experimentHTML(sampleKey);
+    var gallerySlots = (ASSETS ? ASSETS.bySample(sampleKey) : []).map(function (a) {
+      return '<div class="asset-slot" data-asset-id="' + a.asset_id + '"></div>';
+    }).join('');
+
+    host.innerHTML =
+      '<div class="card span-12 pod-player" data-read>' +
+        '<div class="kicker"><span class="dot"></span>① 听历史故事 · 分幕播客</div>' +
+        '<h2>' + esc(S.podcast.title) + '</h2>' +
+        '<p style="font-size:.84em">' + esc(S.podcast.durationHint) + '　·　默认不自动播放　·　' + esc(S.disclaimer) + '</p>' +
+        playerBarHTML() +
+        '<div class="act-tabs">' + actsTabs + '</div>' +
+        actsPanels +
+        '<p class="pod-sim-note">说明：播客逐段均为真实神经语音（温暖叙事女声 · 44.1kHz 高保真），高亮与音频精确同步，支持暂停/继续/停止/语速调节；若音频文件缺失则自动降级为浏览器合成朗读，同样支持上述控制，不阻塞交互。</p>' +
+      '</div>' +
+      exp +
+      '<div class="card span-12">' +
+        '<div class="kicker"><span class="dot"></span>③ 费曼双译闯关 · 先自己说</div>' +
+        '<h2>8 道具体问题（两级提示 · 参考答案在家长空间）</h2>' +
+        '<p style="font-size:.82em">先口头回答；卡住时逐级点开提示。本空间不显示参考答案，答案与朗读请在家长陪练空间查看。</p>' +
+        fqCards +
+      '</div>' +
+      '<div class="card span-6">' +
+        '<div class="kicker"><span class="dot"></span>④ 口语 → 术语双译</div>' +
+        '<h2>把生活语言升级为得分术语</h2>' +
+        '<p style="font-size:.82em">先保护孩子正确的历史逻辑，再贴术语标签，不把口语判为错误。</p>' +
+        dualRows +
+      '</div>' +
+      '<div class="card span-6">' +
+        '<div class="kicker"><span class="dot"></span>⑤ 微材料题 · 提纲先于长答案</div>' +
+        '<h2>' + esc(S.examTarget) + '</h2>' +
+        '<span class="tag-rebuild">重建训练题</span>' +
+        '<p class="cap-note">' + esc(S.micro.note) + '</p>' +
+        '<div class="qblock"><div class="qtag">材料</div><div class="qtext" style="font-weight:500;font-size:.9em">' + esc(S.micro.material) + '</div></div>' +
+        microQs +
+        '<div class="outline"><b>提纲参考：</b>' + microOutline + '</div>' +
+      '</div>' +
+      '<div class="card span-12 asset-gallery ' + (sampleKey === 'A' ? 'sA' : 'sB') + '">' +
+        '<div class="kicker"><span class="dot"></span>历史场景图廊 · 视觉辅助</div>' +
+        '<h2>样板 ' + sampleKey + ' · 历史场景图廊</h2>' +
+        '<p style="font-size:.84em">图片仅作情境辅助，不承载答题信息；缺失素材显示中性降级。</p>' +
+        '<div class="gallery-grid">' + gallerySlots + '</div>' +
+      '</div>';
+
+    bindPlayerBar(host, sampleKey);
+    // 提示逐级
+    host.querySelectorAll('[data-hint]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var box = document.getElementById('h' + b.getAttribute('data-hint') + '-' + b.getAttribute('data-q'));
+        if (box) box.classList.toggle('show');
+      });
+    });
+    // 自评（记录但不直接等同掌握）
+    host.querySelectorAll('[data-rate-val]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-fq'), v = b.getAttribute('data-rate-val');
+        state['fq_' + id] = v; save();
+        b.parentNode.querySelectorAll('.rate-btn').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+    });
+    // 段落朗读
+    if (ASSETS) ASSETS.mountAll(host);
+  }
+
+  function experimentHTML(sampleKey) {
+    if (sampleKey === 'A') {
+      return '<div class="card span-8" data-read>' +
+        '<div class="kit-label"><span class="box">2</span>创造实验</div>' +
+        '<h2>国家管理设计师：官位怎么定？</h2>' +
+        '<div class="scenario"><div class="role">角色：国君 · 情境（假设）：如何任命地方管理者</div><p>你会把地方交给世代相传的贵族，还是任命代表中央的官员？请选择并说明理由。</p></div>' +
+        '<div class="opts">' +
+          '<button class="opt" data-exp="A"><div class="ol">方案 A</div><div class="ot">贵族世袭管理地方</div><div class="od">地方由家族世代继承统治权。</div></button>' +
+          '<button class="opt" data-exp="B"><div class="ol">方案 B</div><div class="ot">按军功与国家需要任用</div><div class="od">奖励军功、由国君派官管理地方。</div></button>' +
+        '</div>' +
+        '<div class="result" id="expA"><h4>对应史实：西周分封制</h4><p>分封制下诸侯具有世袭特点，初期巩固统治，但后来地方势力坐大、王室衰微（第4、5课）。这是历史真实结果，非假设推演。</p></div>' +
+        '<div class="result" id="expB"><h4>对应史实：商鞅变法 → 秦朝郡县制</h4><p>商鞅变法奖励军功、确立县制，增强秦国国力（第6课）；秦统一后推行郡县制，主要官员由中央任免（第9课）。</p></div>' +
+        '</div>';
+    }
+    return '<div class="card span-8" data-read>' +
+      '<div class="kit-label"><span class="box">2</span>创造实验</div>' +
+      '<h2>商队老板：只卖出去，还是双向交换？</h2>' +
+      '<div class="scenario"><div class="role">角色：汉代商队老板 · 情境（假设）：从长安出发</div><p>你有丝绸要运往西域，你会只把商品卖出去，还是同时带回其他地区的物产与知识？</p></div>' +
+      '<div class="opts">' +
+        '<button class="opt" data-exp2="A"><div class="ol">方案 A</div><div class="ot">单向卖出</div><div class="od">只输出商品，不带回任何东西。</div></button>' +
+        '<button class="opt" data-exp2="B"><div class="ol">方案 B</div><div class="ot">双向贸易</div><div class="od">带去丝绸，也带回物产、技术与文化。</div></button>' +
+      '</div>' +
+      '<div class="result" id="exp2A"><h4>假设推演结果</h4><p>缺少双向互通，难以形成持续往来，也体现不出「古代东西方往来的大动脉」的交流价值。</p></div>' +
+      '<div class="result" id="exp2B"><h4>对应史实：丝绸之路</h4><p>陆上丝绸之路促进商品、技术与文化的双向交流（第14课）；造纸术后来逐步外传、佛教传入（第15课，注意时间阶段不同）。</p></div>' +
+      '</div>';
+  }
+
+  // 绑定实验决策（2.0 复用）
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-exp],[data-exp2]');
+    if (!b) return;
+    if (b.hasAttribute('data-exp')) {
+      var k = b.getAttribute('data-exp');
+      var r = document.getElementById('exp' + k), o = document.getElementById('exp' + (k === 'A' ? 'B' : 'A'));
+      if (r) r.classList.add('show'); if (o) o.classList.remove('show');
+    } else {
+      var k2 = b.getAttribute('data-exp2');
+      var r2 = document.getElementById('exp2' + k2), o2 = document.getElementById('exp2' + (k2 === 'A' ? 'B' : 'A'));
+      if (r2) r2.classList.add('show'); if (o2) o2.classList.remove('show');
+    }
+  });
+
+  // ============ 家长陪练空间 ============
+  function renderParent(sampleKey) {
+    var S = D.samples[sampleKey];
+    var host = document.getElementById('parentSample');
+    var prep = S.parent.prep.map(function (p, i) { return '<li><b>' + (i + 1) + '</b><span>' + esc(p) + '</span></li>'; }).join('');
+    var script = S.parent.script.map(function (x) {
+      return '<div class="script-line"><span class="st-time">' + esc(x.time) + '</span><span class="st-txt">' + esc(x.text) +
+        ' <button class="mini-speak" data-speak-text="' + esc(x.text) + '">朗读</button></span></div>';
+    }).join('');
+    var transcript = S.podcast.acts.map(function (a) {
+      return '<div class="qblock"><div class="qtag">' + esc(a.title) + '</div><p style="font-size:.88em;line-height:1.9">' +
+        a.paragraphs.map(esc).join(' ') + '</p></div>';
+    }).join('');
+    var answers = S.feynman.map(function (q, i) {
+      var terms = q.terms.map(function (t) { return '<span class="term-chip">' + esc(t) + '</span>'; }).join('');
+      return '<div class="ans-item">' +
+        '<div class="ai-q">' + (i + 1) + '. ' + esc(q.q) + '</div>' +
+        '<div class="ai-a"><b>参考答案：</b>' + esc(q.answer) + '</div>' +
+        '<div class="ai-meta">' + terms + '<span class="ai-link">关联 ' + esc(q.link) + '</span>' +
+          '<button class="mini-speak" data-ans="' + q.audioId + '">朗读答案</button>' +
+        '</div></div>';
+    }).join('');
+    var mis = S.parent.misconceptions.map(function (m) { return '<div class="redline"><b>注意：</b>' + esc(m) + '</div>'; }).join('');
+    var obs = S.parent.observation.map(function (o, i) {
+      var checked = state['obs_' + sampleKey + '_' + i] ? ' checked' : '';
+      return '<label class="obs-item"><input type="checkbox" data-obs="' + sampleKey + '_' + i + '"' + checked + '><span>' + esc(o) + '</span></label>';
+    }).join('');
+
+    host.innerHTML =
+      '<div class="card span-6"><div class="kicker"><span class="dot"></span>课前预习（家长5分钟）</div><h2>四个站点与核心比较</h2><ul class="lines">' +
+        prep +
+      '</ul></div>' +
+      '<div class="card span-6"><div class="kicker"><span class="dot"></span>常见误解与纠偏</div><h2>避免历史不准确</h2>' + mis + '</div>' +
+      '<div class="card span-12"><div class="kicker"><span class="dot"></span>完整播客讲稿</div><h2>' + esc(S.podcast.title) + ' · 全文</h2>' + transcript + '</div>' +
+      '<div class="card span-12"><div class="kicker"><span class="dot"></span>逐分钟陪练脚本（25分钟）</div><h2>照稿讲述与提问</h2>' + script + '</div>' +
+      '<div class="card span-12"><div class="kicker"><span class="dot"></span>8 道费曼题 · 参考答案与采分术语</div><h2>含答案朗读（真实神经语音，缺失时浏览器合成降级）</h2>' + answers + '</div>' +
+      '<div class="card span-12"><div class="kicker"><span class="dot"></span>家长观察记录表</div><h2>结合一次独立口头解释判断掌握</h2>' + obs +
+        '<p class="cap-note" style="margin-top:10px">不能仅凭页面完成或点击「我会了」判定掌握。状态仅在知识网络空间按实际表现更新。</p></div>';
+
+    host.querySelectorAll('[data-ans]').forEach(function (b) {
+      if (!b.getAttribute('data-label')) b.setAttribute('data-label', '朗读答案');
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-ans'), q = S.feynman.filter(function (x) { return x.audioId === id; })[0];
+        if (b.classList.contains('playing')) { stopAudio(); return; }
+        var src = audioSrc(id);
+        if (src) {
+          playAudioId(id, {
+            fallbackText: q ? q.answer : '',
+            onEnd: function () { b.classList.remove('playing'); b.textContent = '朗读答案'; }
+          });
+          b.classList.add('playing'); b.textContent = '停止';
+        } else {
+          // 降级：纳入统一 TTS 状态机，播完精确恢复按钮
+          speakText(q ? q.answer : '', b);
+        }
+      });
+    });
+    host.querySelectorAll('[data-speak-text]').forEach(function (b) {
+      b.addEventListener('click', function () { speakText(b.getAttribute('data-speak-text'), b); });
+    });
+    host.querySelectorAll('[data-obs]').forEach(function (c) {
+      c.addEventListener('change', function () { state['obs_' + c.getAttribute('data-obs')] = c.checked; save(); });
+    });
+  }
+
+  // 家长确认门槛
+  var gateBtn = document.getElementById('gateConfirm');
+  var gateCard = document.getElementById('gateCard');
+  var gateContent = document.getElementById('gateContent');
+  function unlockParent() {
+    state.parentConfirmed = true; save();
+    gateCard.style.display = 'none';
+    gateContent.classList.add('unlocked');
+    renderParent(state.sample || 'A');
+  }
+  if (state.parentConfirmed) unlockParent();
+  if (gateBtn) gateBtn.addEventListener('click', unlockParent);
+  var lockBtn = document.getElementById('gateLock');
+  if (lockBtn) lockBtn.addEventListener('click', function () {
+    state.parentConfirmed = false; save();
+    gateCard.style.display = 'block';
+    gateContent.classList.remove('unlocked');
+  });
+
+  // ============ 知识网络空间 ============
+  var MASTERY = ['未接触', '已接触', '能识别', '能口头解释', '能独立建立连接'];
+  function renderNetwork(sampleKey) {
+    var S = D.samples[sampleKey], K = S.knowledge, host = document.getElementById('networkSample');
+    var nodes = K.nodes, chain = K.chain;
+    var html = '<div class="kn-chain">';
+    chain.forEach(function (id, i) {
+      var n = nodes.filter(function (x) { return x.id === id; })[0];
+      if (!n) return;
+      var st = state['kn_' + n.id] != null ? state['kn_' + n.id] : 0;
+      html += '<div class="kn-node' + (i === 0 ? ' sel' : '') + '" data-node="' + n.id + '">' +
+        '<div class="kn-lesson">' + esc(n.lesson) + '</div>' +
+        '<div class="kn-title">' + esc(n.institution.split('、')[0]) + '</div>' +
+        '<div class="kn-era">' + esc(n.era) + '</div>' +
+        '<div class="kn-state">掌握：' + MASTERY[st] + '</div></div>';
+      if (i < chain.length - 1) {
+        var next = nodes.filter(function (x) { return x.id === chain[i + 1]; })[0];
+        html += '<div class="kn-edge">→<div class="kn-cause">' + esc(n.edgeToNext || '') + '</div></div>';
+      }
+    });
+    html += '</div><div class="kn-detail" id="knDetail"></div>';
+    host.innerHTML = html;
+
+    function showDetail(id) {
+      var n = nodes.filter(function (x) { return x.id === id; })[0];
+      if (!n) return;
+      host.querySelectorAll('.kn-node').forEach(function (x) { x.classList.toggle('sel', x.getAttribute('data-node') === id); });
+      var st = state['kn_' + n.id] != null ? state['kn_' + n.id] : 0;
+      var d = document.getElementById('knDetail');
+      var prev = n.prev.map(function (p) { var x = nodes.filter(function (y) { return y.id === p; })[0]; return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || '无（起点）';
+      var next = n.next.map(function (p) { var x = nodes.filter(function (y) { return y.id === p; })[0]; return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || '无（本样板终点）';
+      d.innerHTML = '<h4>' + esc(n.lesson + ' · ' + n.institution) + '</h4>' +
+        '<div class="kd-row"><b>朝代 / 时间：</b>' + esc(n.era) + '</div>' +
+        '<div class="kd-row"><b>人物或制度：</b>' + esc(n.person) + '　|　' + esc(n.institution) + '</div>' +
+        '<div class="kd-row"><b>核心事件：</b>' + esc(n.event) + '</div>' +
+        '<div class="kd-row"><b>一句话因果：</b>' + esc(n.cause) + '</div>' +
+        '<div class="kd-row"><b>前序连接：</b>' + esc(prev) + '</div>' +
+        '<div class="kd-row"><b>后续连接：</b>' + esc(next) + '</div>' +
+        '<div class="kn-mastery"><span class="mlabel">连接掌握状态：</span>' +
+          MASTERY.map(function (m, i) {
+            return '<button class="mbtn' + (st === i ? ' on' : '') + '" data-m="' + i + '" data-node="' + n.id + '">' + m + '</button>';
+          }).join('') + '</div>' +
+        '<p class="mastery-note">仅依据实际口头解释与提示使用情况由家长评定，不因页面浏览或按钮点击自动升级。</p>';
+      d.classList.add('show');
+      d.querySelectorAll('[data-m]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state['kn_' + n.id] = parseInt(b.getAttribute('data-m'), 10); save();
+          showDetail(n.id);
+          var cardNode = host.querySelector('.kn-node[data-node="' + n.id + '"] .kn-state');
+          if (cardNode) cardNode.textContent = '掌握：' + MASTERY[state['kn_' + n.id]];
+        });
+      });
+    }
+    host.querySelectorAll('.kn-node').forEach(function (el) {
+      el.addEventListener('click', function () { showDetail(el.getAttribute('data-node')); });
+    });
+    showDetail(chain[0]);
+  }
+
+  // ---------- 各空间样板选择 ----------
+  function bindSamplePicker(prefix, renderFn) {
+    var box = document.getElementById(prefix + 'Pick');
+    if (!box) return;
+    box.querySelectorAll('[data-sample]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-sample');
+        if (b.classList.contains('locked')) return;
+        box.querySelectorAll('[data-sample]').forEach(function (x) { x.classList.remove('active'); });
+        b.classList.add('active');
+        state.sample = k; save();
+        renderFn(k);
+      });
+    });
+  }
+  bindSamplePicker('george', renderGeorge);
+  bindSamplePicker('parent', function (k) { if (state.parentConfirmed) renderParent(k); });
+  bindSamplePicker('network', renderNetwork);
+
+  // 初始渲染（样板A；本阶段样板B未开发，保持锁定）
+  renderGeorge('A');
+  renderNetwork('A');
+  if (state.parentConfirmed) renderParent(state.sample || 'A');
+})();
