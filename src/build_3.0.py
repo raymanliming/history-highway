@@ -9,7 +9,7 @@ import argparse, json, os, base64, shutil
 BASE = 'backups/HISTORY_HIGHWAY_2.0_workcopy_20261224.html'
 OUT_DIR = 'HISTORY_HIGHWAY_3.0'
 OUT_SINGLE = 'HISTORY_HIGHWAY_3.0.html'
-STAGE = ['A', 'B']
+STAGE = ['A', 'B', 'C']
 ASSET_ROOT = 'HISTORY_HIGHWAY_3.0_视觉资产包_首批'
 
 base = open(BASE, encoding='utf-8').read()
@@ -18,17 +18,20 @@ style_end = base.find('</style>') + len('</style>')
 css = base[style_start + len('<style>'):style_end - len('</style>')]
 css += '\n' + open('style-3.0.css', encoding='utf-8').read()
 content_js = open('data/content.js', encoding='utf-8').read()
+registry_js = open('data/registry.js', encoding='utf-8').read()
 app_js = open('src/app-3.0.js', encoding='utf-8').read()
 asset_manifest = open('assets/asset-manifest.json', encoding='utf-8').read()
 asset_manager = open('assets/asset-manager.js', encoding='utf-8').read()
 
 content_data = json.loads(content_js[content_js.find('{'):content_js.rfind('}') + 1])
-content_data['registry'] = [r for r in content_data['registry'] if r['id'] in STAGE]
+registry_data = json.loads(registry_js[registry_js.find('window.HH_REGISTRY = ') + len('window.HH_REGISTRY = '):registry_js.find(';\nwindow.HH_KNOWLEDGE_NODES')])
+nodes_data = json.loads(registry_js[registry_js.find('window.HH_KNOWLEDGE_NODES = ') + len('window.HH_KNOWLEDGE_NODES = '):registry_js.rfind(';')])
+content_data['registry'] = [r for r in registry_data if r['id'] in STAGE]
 content_data['samples'] = {k: v for k, v in content_data['samples'].items() if k in STAGE}
 open_node_ids = set()
 for r in content_data['registry']:
     open_node_ids.update(content_data['samples'][r['id']]['knowledge']['chain'])
-content_data['knowledgeNodes'] = {k: v for k, v in content_data['knowledgeNodes'].items() if k in open_node_ids}
+content_data['knowledgeNodes'] = {k: v for k, v in nodes_data.items() if k in open_node_ids}
 for r in content_data['registry']:
     r['locked'] = False
 content_json = json.dumps(content_data, ensure_ascii=False, separators=(',', ':'))
@@ -157,7 +160,7 @@ TOOLS_JS = '''(function(){
 })();'''
 
 FOOTER = '''<footer><b>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</b>　|　统编人教版《中国历史 七年级 上册》2024年8月第1版<br>
-当前开放样板：A、B · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
+当前开放样板：A、B、C · 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
 
 MANIFEST = '''{
   "name": "HISTORY HIGHWAY 3.0 · George 历史知识高速公路",
@@ -311,7 +314,9 @@ def build_dir(asset_manifest_obj):
         rel = 'content/' + kid + '.js'
         with open(OUT_DIR + '/' + rel, 'w', encoding='utf-8') as f:
             f.write('window.HH_DATA = window.HH_DATA || {version:' + repr(content_data['version']) + ',registry:[],knowledgeNodes:{},samples:{}};\n')
-            f.write('Object.assign(window.HH_DATA.knowledgeNodes, ' + json.dumps(payload['knowledgeNodes'], ensure_ascii=False, separators=(',', ':')) + ');\n')
+            f.write(registry_js + '\n')
+            f.write('window.HH_DATA.registry = window.HH_DATA.registry.concat(window.HH_REGISTRY);\n')
+            f.write('Object.assign(window.HH_DATA.knowledgeNodes, window.HH_KNOWLEDGE_NODES);\n')
             f.write('window.HH_DATA.registry = window.HH_DATA.registry.concat(' + json.dumps(payload['registry'], ensure_ascii=False, separators=(',', ':')) + ');\n')
             f.write('Object.assign(window.HH_DATA.samples, ' + json.dumps(payload['samples'], ensure_ascii=False, separators=(',', ':')) + ');\n')
         sample_tags.append('<script src="./' + rel + '"></script>')

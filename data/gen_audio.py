@@ -11,7 +11,6 @@ import edge_tts, imageio_ffmpeg
 
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 SAMPLE = sys.argv[1].upper()
-assert SAMPLE in ('A', 'B')
 DATA_JS = 'data/content.js'
 OUT_DIR = 'data/audio'
 MAP_FILE = 'data/audio-map.json'
@@ -23,6 +22,7 @@ PITCH = '+0Hz'
 raw = open(DATA_JS, encoding='utf-8').read()
 js = raw[raw.find('{'):raw.rfind('}') + 1]
 DATA = json.loads(js)
+assert SAMPLE in DATA['samples']
 S = DATA['samples'][SAMPLE]
 
 items = []
