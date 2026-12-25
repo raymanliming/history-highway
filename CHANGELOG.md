@@ -103,3 +103,8 @@
 - `style-3.0.css`：新增 `.sample-pick.light` 浅色主题（未选中浅米底深字带边框、选中赭红底白字）；`src/build_3.0.py` 给 `parentPick`、`networkPick` 加 `light` 类，George 深色卡保持原样。
 - `tests/test_full.py`：新增 2 条断言（浅色主题启用、未选中非白字）。
 - 重建 `HISTORY_HIGHWAY_3.0.html`（8108 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 47/47、`npm test` 36/36；稳态截图确认两卡均清晰可见、对比鲜明。
+
+## 2026-12-25 · 样板 C 视觉资产接入，5/5 全部 READY
+- 用户生成 5 张 JPEG 至 `03_样板C_饭碗怎么变多/`；WB AI 逐张审核：无文字、数字、水印、Logo，无现代国界，服饰器物符合原始农业、春秋铁犁牛耕、汉初、东晋南朝与江南水乡，绘本风格统一。
+- 转码 16:9 1600×900 WebP（476–605KB），保留原 JPEG；`assets/asset-manifest.json` C01–C05 → READY，清单路径指向 WebP。
+- 重建目录包与单文件备份；全量 68/68、`npm test` 36/36、五道门禁全 PASS。至此 A、B、C 共 15 张视觉资产全部 READY。

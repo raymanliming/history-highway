@@ -60,7 +60,7 @@ for S in ['A', 'B', 'C']:
     check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
     # 样板A、B视觉资产全部READY
     n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
-    expect_ready = 5 if S != 'C' else 0
+    expect_ready = n_slots
     check(f'样板{S} 视觉资产READY数符合阶段', n_slots == 5 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == expect_ready)
     check(f'样板{S} 真实img无破图', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
     check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
