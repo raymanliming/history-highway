@@ -1,7 +1,7 @@
 /*
 [INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage 与浏览器 Audio/speechSynthesis 接口
 [OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
-[POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进 HISTORY_HIGHWAY_3.0.html，只渲染孩子空间允许可见的内容
+[POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进产物，只渲染孩子空间允许可见的内容，知识节点状态按课次级ID跨样板共享
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
 /* ============================================================
@@ -532,11 +532,21 @@
   // ============ 知识网络空间 ============
   var MASTERY = ['未接触', '已接触', '能识别', '能口头解释', '能独立建立连接'];
   function renderNetwork(sampleKey) {
-    var S = D.samples[sampleKey], K = S.knowledge, host = document.getElementById('networkSample');
-    var nodes = K.nodes, chain = K.chain;
+    var S = D.samples[sampleKey], K = S.knowledge;
+    var allNodes = D.knowledgeNodes || {};
+    var host = document.getElementById('networkSample');
+    var chain = K.chain;
+    function nodeOf(id) { return allNodes[id]; }
+    function scanNext(id) {
+      var found = [];
+      Object.keys(allNodes).forEach(function (k) {
+        if (allNodes[k].prev.indexOf(id) >= 0) found.push(allNodes[k].lesson + '·' + allNodes[k].institution.split('、')[0]);
+      });
+      return found.join('、') || '无（当前开放样板终点）';
+    }
     var html = '<div class="kn-chain">';
     chain.forEach(function (id, i) {
-      var n = nodes.filter(function (x) { return x.id === id; })[0];
+      var n = nodeOf(id);
       if (!n) return;
       var st = state['kn_' + n.id] != null ? state['kn_' + n.id] : 0;
       html += '<div class="kn-node' + (i === 0 ? ' sel' : '') + '" data-node="' + n.id + '">' +
@@ -545,7 +555,6 @@
         '<div class="kn-era">' + esc(n.era) + '</div>' +
         '<div class="kn-state">掌握：' + MASTERY[st] + '</div></div>';
       if (i < chain.length - 1) {
-        var next = nodes.filter(function (x) { return x.id === chain[i + 1]; })[0];
         html += '<div class="kn-edge">→<div class="kn-cause">' + esc(n.edgeToNext || '') + '</div></div>';
       }
     });
@@ -553,13 +562,13 @@
     host.innerHTML = html;
 
     function showDetail(id) {
-      var n = nodes.filter(function (x) { return x.id === id; })[0];
+      var n = nodeOf(id);
       if (!n) return;
       host.querySelectorAll('.kn-node').forEach(function (x) { x.classList.toggle('sel', x.getAttribute('data-node') === id); });
       var st = state['kn_' + n.id] != null ? state['kn_' + n.id] : 0;
       var d = document.getElementById('knDetail');
-      var prev = n.prev.map(function (p) { var x = nodes.filter(function (y) { return y.id === p; })[0]; return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || '无（起点）';
-      var next = n.next.map(function (p) { var x = nodes.filter(function (y) { return y.id === p; })[0]; return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || '无（本样板终点）';
+      var prev = n.prev.map(function (p) { var x = nodeOf(p); return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || '无（起点）';
+      var next = n.next.map(function (p) { var x = nodeOf(p); return x ? x.lesson + '·' + x.institution.split('、')[0] : p; }).join('、') || scanNext(id);
       d.innerHTML = '<h4>' + esc(n.lesson + ' · ' + n.institution) + '</h4>' +
         '<div class="kd-row"><b>朝代 / 时间：</b>' + esc(n.era) + '</div>' +
         '<div class="kd-row"><b>人物或制度：</b>' + esc(n.person) + '　|　' + esc(n.institution) + '</div>' +

@@ -113,10 +113,10 @@ check('家长空间含答案朗读按钮', ev("document.querySelectorAll('#paren
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 check('知识节点4个', ev("document.querySelectorAll('#networkSample .kn-node').length") == 4)
 check('连接标签含真实因果', '生产力发展' in ev("document.getElementById('networkSample').innerText") or '诸侯势力增强' in ev("document.getElementById('networkSample').innerText"))
-ev("document.querySelector('#networkSample .kn-node[data-node=\"K_A6\"]').click()")
+ev("document.querySelector('#networkSample .kn-node[data-node=\"K_L06\"]').click()")
 check('节点详情显示商鞅变法', '商鞅' in ev("document.getElementById('knDetail').innerText"))
 ev("document.querySelector('#knDetail [data-m=\"3\"]').click()")
-check('掌握状态写入进度', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).kn_K_A6") == 3)
+check('掌握状态写入进度', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).kn_K_L06") == 3)
 
 # 8. 进度刷新持久化
 cmd('Page.reload')

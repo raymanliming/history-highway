@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 backups 下的 2.0 视觉工作副本、style-3.0.css、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器
-# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板的内容与音频
+# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点与音频
 # [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """组装 HISTORY HIGHWAY 3.0：目录包 + PWA 为主交付，--single 生成单文件备份。"""
@@ -25,6 +25,10 @@ asset_manager = open('assets/asset-manager.js', encoding='utf-8').read()
 content_data = json.loads(content_js[content_js.find('{'):content_js.rfind('}') + 1])
 content_data['registry'] = [r for r in content_data['registry'] if r['id'] in STAGE]
 content_data['samples'] = {k: v for k, v in content_data['samples'].items() if k in STAGE}
+open_node_ids = set()
+for r in content_data['registry']:
+    open_node_ids.update(content_data['samples'][r['id']]['knowledge']['chain'])
+content_data['knowledgeNodes'] = {k: v for k, v in content_data['knowledgeNodes'].items() if k in open_node_ids}
 for r in content_data['registry']:
     r['locked'] = False
 content_json = json.dumps(content_data, ensure_ascii=False, separators=(',', ':'))
@@ -204,7 +208,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 
 def build_content_script(asset_manifest_obj):
     """目录包：每个样板一个 content/<id>.js；单文件：内嵌全部开放的 content_data。"""
-    payload = {'version': content_data['version'], 'registry': [], 'samples': {}}
+    payload = {'version': content_data['version'], 'registry': [], 'knowledgeNodes': {}, 'samples': {}}
+    payload['knowledgeNodes'] = content_data['knowledgeNodes']
     for r in content_data['registry']:
         kid = r['id']
         payload['registry'].append(r)
@@ -237,14 +242,18 @@ def build_audio_map(single):
 BOOTSTRAP_JS = '''window.__HH_SAMPLE_BOOTSTRAP__ = function (D, AUDIO) {
   if (!D || !D.registry) return;
   var registry = D.registry;
-  var samples = D.samples;
+  var samples = D.samples, nodes = D.knowledgeNodes || {};
   D.registry = [];
   D.samples = {};
+  D.knowledgeNodes = {};
   registry.forEach(function (r) {
     if (r.locked) return;
     if (samples[r.id]) {
       D.registry.push(r);
       D.samples[r.id] = samples[r.id];
+      samples[r.id].knowledge.chain.forEach(function (id) {
+        if (nodes[id]) D.knowledgeNodes[id] = nodes[id];
+      });
     }
   });
   Object.keys(AUDIO).forEach(function (id) {
@@ -296,10 +305,13 @@ def build_dir(asset_manifest_obj):
     sample_tags = []
     for r in content_data['registry']:
         kid = r['id']
-        payload = {'registry': [r], 'samples': {kid: content_data['samples'][kid]}}
+        payload = {'registry': [r], 'knowledgeNodes': {}, 'samples': {kid: content_data['samples'][kid]}}
+        for nid in content_data['samples'][kid]['knowledge']['chain']:
+            payload['knowledgeNodes'][nid] = content_data['knowledgeNodes'][nid]
         rel = 'content/' + kid + '.js'
         with open(OUT_DIR + '/' + rel, 'w', encoding='utf-8') as f:
-            f.write('window.HH_DATA = window.HH_DATA || {version:' + repr(content_data['version']) + ',registry:[],samples:{}};\n')
+            f.write('window.HH_DATA = window.HH_DATA || {version:' + repr(content_data['version']) + ',registry:[],knowledgeNodes:{},samples:{}};\n')
+            f.write('Object.assign(window.HH_DATA.knowledgeNodes, ' + json.dumps(payload['knowledgeNodes'], ensure_ascii=False, separators=(',', ':')) + ');\n')
             f.write('window.HH_DATA.registry = window.HH_DATA.registry.concat(' + json.dumps(payload['registry'], ensure_ascii=False, separators=(',', ':')) + ');\n')
             f.write('Object.assign(window.HH_DATA.samples, ' + json.dumps(payload['samples'], ensure_ascii=False, separators=(',', ':')) + ');\n')
         sample_tags.append('<script src="./' + rel + '"></script>')
