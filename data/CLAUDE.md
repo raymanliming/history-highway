@@ -2,7 +2,7 @@ module: data/
 level: L2
 parent: CLAUDE.md
 members:
-  content.js: 单一内容数据源 window.HH_DATA，承载样板 A/B/C 的分幕播客、8 道费曼题、家长脚本、双译词典与知识链
-  registry.js: 样板注册表 window.HH_REGISTRY 与课次级知识节点表 window.HH_KNOWLEDGE_NODES，供 build_3.0.py 与前端共享
-  gen_audio.py: 神经语音批量生成器，读取 content.js 调用 edge-tts 生成 mp3 并回写 audio-map.json
+  content.js: 结构化内容数据源 window.HH_DATA.samples（A/B/C/G/D/E 各样板的 5 幕播客、8 道费曼题、家长包、双译词典、微材料题与 knowledge.chain）
+  registry.js: 样板注册表 window.HH_REGISTRY（含 experiment 配置）与课次级知识节点表 window.HH_KNOWLEDGE_NODES（K_Lxx），供 build_3.0.py 与前端共享
+  gen_audio.py: 神经语音批量生成器，读取 content.js 调用 edge-tts（zh-CN-XiaoxiaoNeural）生成 mp3 并回写 audio-map.json
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
