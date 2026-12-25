@@ -10,7 +10,7 @@
 1. 样板 A「官位从哪里来？」（制度治理线）与样板 B「丝绸之路：古代世界的高速公路」（中外交流线）**均已通过验收，正式开放**。
 2. 当前基线：
    - `src/build_3.0.py` 的 `STAGE='AB'`；
-   - `HISTORY_HIGHWAY_3.0.html` 为单文件离线交付，内嵌 81 段真实神经语音（A 39 + B 42，统一 `zh-CN-XiaoxiaoNeural`）；
+   - `HISTORY_HIGHWAY_3.0.html` 为单文件离线交付，内嵌 81 段真实神经语音（A 39 + B 42，统一 `zh-CN-XiaoxiaoNeural`）；**P0 完成后主交付改为目录包 + PWA，单 HTML 保留为备份产物**（见 P0-B）；
    - 视觉资产 A01–A05、B01–B05 共 10 张全部 READY；
    - 最近一次验证：`harness check` 五道全 PASS、`python tests/test_full.py` 47/47、`npm test` 36/36；
    - 三空间（George 学习 / 家长陪练 / 知识网络）以 `state.sample` 为唯一真相源同步；
@@ -56,7 +56,7 @@
 
 ## 五、下一步开发建议（按优先级）
 
-### P0 · 样板扩容地基（先做，不加新内容）
+### P0 · 样板扩容地基与交付形态升级（先做，不加新内容）
 
 现状中样板 A、B 有多处硬编码，直接加样板 C 会牵一发动全身。先完成数据驱动重构，再做内容：
 
@@ -70,6 +70,25 @@
    - `gen_audio.py` 接受任意样板代号；
    - 回归测试遍历 `HH_DATA.samples` 全部样板，不写死样板数量与节点数。
 6. 知识节点统一：把 `K_A5`、`K_B12` 这类样板内 ID 升级为全册课次级 `K_L04` … `K_L20`；样板 `knowledge.chain` 只引用课次节点。第 5 课同时属于 A 与 C、第 12/15 课同时属于 B 与 D，掌握状态必须跨样板共享，不得出现两份记录。若暂不迁移，须在路线图中写明迁移方案与时间点。
+
+#### P0-B · 交付形态升级（目录包 + PWA，单 HTML 降级为备份产物）
+
+实测依据（2026-12-25）：当前 `HISTORY_HIGHWAY_3.0.html` 共 8,110 KB，其中 `HH_AUDIO` 音频块 7,994 KB（占 98%），数据块 24 KB，其余 91 KB；81 段音频原始 5,990 KB，base64 后 7,987 KB；10 张视觉资产已是外部相对路径。按 40 段/样板、约 73 KB/段估算，单样板约 3.9 MB，8 个样板约 32 MB，12 个样板约 48 MB。结论：单 HTML 不再承载全册。
+
+1. **主交付改为目录包**，结构如下：
+   - `HISTORY_HIGHWAY_3.0/index.html`：外壳、样式、交互逻辑（不含音频 base64）；
+   - `HISTORY_HIGHWAY_3.0/content/<样板>.js`：每个样板一个内容文件，挂载到 `window.HH_DATA.samples[<样板>]`；
+   - `HISTORY_HIGHWAY_3.0/audio/<样板>/<audio_id>.mp3`：按样板分目录外置，用 `<audio src>` 按需加载；
+   - `HISTORY_HIGHWAY_3.0/assets/...`：视觉资产沿用相对路径；
+   - `HISTORY_HIGHWAY_3.0/manifest.webmanifest` 与 `sw.js`：PWA 层。
+2. **`file://` 约束**：本地双击打开时浏览器拦截 `fetch` 读取本地 JSON，内容必须以 `<script src="content/<样板>.js">` 方式加载；音频与图片用相对路径；禁止把音频以 base64 写入 JS 字符串。
+3. **构建双产物**：
+   - 默认 `python src/build_3.0.py` 产出目录包 `HISTORY_HIGHWAY_3.0/`，只包含 `STAGE` 已开放样板的 content 与 audio；
+   - `python src/build_3.0.py --single` 保留单文件离线 HTML，仅作单样板/整包备份与分享产物；
+   - `data/audio-map.json` 仍是音频唯一映射源，构建时由它拷贝/映射到目录包。
+4. **PWA 层**：`manifest.webmanifest` 提供名称、图标、全屏 `display: standalone`；`sw.js` 按样板分缓存，首次在线访问后离线可用；PWA 需经 `http(s)` 首次加载（静态托管或本地静态服务），`file://` 下不启用 Service Worker。
+5. **APP 路线（不重写原生）**：PWA 先行；确需真 App 时，Windows 桌面用 Tauri 封装目录包，Android / iPad 用 Capacitor 封装同一套 Web 代码；不做 Flutter / React Native 重写。若 George 主用 iPad 且要求稳定离线，直接评估 Capacitor。
+6. **仓库与测试**：生成的目录包与整包 HTML 不逐次提交 git，只保留里程碑版本；`tests/` 主回归跑目录包 `index.html`（真实 `file://` 打开），单文件 `--single` 产物保留一组冒烟断言。
 
 ### P1 · 样板 C · 经济民生线
 
@@ -145,7 +164,7 @@
 - 小步 `git commit`，不把改动留在工作区；
 - 不修改 `04_现有项目基线_HISTORY_HIGHWAY_2.0.html`；不删除 2.0 的四条公路、六条线路、20 课进度、术语词典、家长工具箱；
 - George 学习空间零参考答案泄漏；家长内容只在家长空间渲染；
-- 交付仍是单文件自包含离线 HTML `HISTORY_HIGHWAY_3.0.html`。
+- 交付形态：主交付为目录包 `HISTORY_HIGHWAY_3.0/`（`index.html` + `content/` + `audio/` + `assets/` + PWA 清单），可双击离线运行；单文件 HTML 由 `--single` 构建保留为备份产物；不把音频 base64 写入 JS 字符串。
 
 ## 七、你的第一步（现在就要做）
 
@@ -153,7 +172,7 @@
    - 对照教材目录核对 20 课课名与「4 公路 + 6 线路」映射；
    - 用表格列出剩余横向 4 条与纵向 4 条公路的缺口；
    - 给出样板 C—H 的选题、课次链、核心问题、新增覆盖课次、对应材料题设问；
-   - 列出 P0 地基重构清单与影响文件；
+   - 列出 P0 地基重构清单与影响文件（含 P0-B 目录包 + PWA 交付形态升级）；
    - 提出你发现的其它风险或更好的选题建议。
 2. 等哥确认路线图后，从 P0 开始逐项落地：每一步小步提交、跑 `harness check` 与全量回归，确认无回归再进入下一步。
 
@@ -168,6 +187,7 @@
 - [ ] 5 张视觉资产全部 READY、无破图；
 - [ ] 历史事实逐条核对通过；
 - [ ] `harness check` 五道全 PASS，全量回归通过，样板 A、B 无回归；
+- [ ] 目录包可双击离线运行，音频按需加载；`--single` 备份产物可用；PWA 阶段离线缓存生效；
 - [ ] `CHANGELOG.md` 与阶段报告已更新。
 
 ## 九、交付报告要求
