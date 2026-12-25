@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-# [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取根目录 HISTORY_HIGHWAY_3.0.html，访问 file:// 页面
-# [OUTPUT]: 执行样板 A/B 双空间隔离、81 段音频与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
-# [POS]: tests/ 的全量回归测试，供 STAGE='AB' 构建后的双样板回归与 2.0 功能保留验证调用
+# [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
+# [OUTPUT]: 执行目录包样板双空间隔离、外置音频按需加载与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
+# [POS]: tests/ 的全量回归测试，供目录包主交付的双样板回归、外置音频与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
 import sys, os, json, time, shutil, tempfile, subprocess, urllib.request
@@ -9,7 +9,7 @@ import websocket
 
 PORT = 9340
 CHROME = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-url = 'file:///' + os.path.abspath('HISTORY_HIGHWAY_3.0.html').replace('\\', '/')
+url = 'file:///' + os.path.abspath('HISTORY_HIGHWAY_3.0/index.html').replace('\\', '/')
 PROFILE_DIR = tempfile.mkdtemp(prefix='hh-cdp-full-')
 proc = subprocess.Popen([
     CHROME, '--headless', '--disable-gpu', '--no-sandbox',

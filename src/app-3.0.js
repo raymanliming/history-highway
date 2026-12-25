@@ -13,6 +13,7 @@
 (function () {
   'use strict';
   var D = window.HH_DATA, AUDIO = window.HH_AUDIO || {}, ASSETS = window.HHAssets;
+  if (window.__HH_SAMPLE_BOOTSTRAP__) window.__HH_SAMPLE_BOOTSTRAP__(D, AUDIO);
   var LS = 'hh3_state_v1';
   var state = load();
   function load() {
@@ -29,7 +30,15 @@
   // player.mode: 'real'（真实神经语音）| 'tts'（浏览器合成降级/脚本朗读）| null
   var player = { audio: null, id: null, rate: 1, mode: null, ttsText: '', ttsBtn: null };
   function audioSrc(id) {
-    return (AUDIO[id] && AUDIO[id].data) ? AUDIO[id].data : null;
+    var rec = AUDIO[id];
+    if (!rec) return null;
+    if (rec.data) return rec.data;
+    if (rec.src) return rec.src;
+    return null;
+  }
+  function audioReady(id) {
+    var rec = AUDIO[id];
+    return !!(rec && (rec.data || rec.src) && rec.status === 'READY');
   }
   function resetSpeakBtns() {
     document.querySelectorAll('.mini-speak.playing').forEach(function (b) {
@@ -57,7 +66,7 @@
     opt = opt || {};
     stopAudio();
     var src = audioSrc(id);
-    if (src) {
+    if (audioReady(id) && src) {
       var a = new Audio(src);
       a.playbackRate = player.rate;
       player.audio = a; player.id = id; player.mode = 'real';
@@ -229,6 +238,35 @@
     stepAct(startIdx);
   }
 
+  // ---------- 样板注册表与通用数据访问 ----------
+  var REG = (D && D.registry) || [];
+  function regOf(k) {
+    for (var i = 0; i < REG.length; i++) if (REG[i].id === k) return REG[i];
+    return { id: k, tag: '样板 ' + k, line: '', title: '', meta: '', short: '', network: '', gallery: '', experiment: null };
+  }
+  function openSampleIds() {
+    return REG.filter(function (r) { return !r.locked; }).map(function (r) { return r.id; });
+  }
+  function pickCardHTML(r, light) {
+    var meta = light
+      ? (r.network || r.short || r.title)
+      : (r.meta || r.short || r.title);
+    return '<button class="pick' + (light ? '' : '') + '" data-sample="' + r.id + '">' +
+      '<div class="pk-tag">' + esc(r.tag) + ' · ' + esc(r.line) + '</div>' +
+      '<div class="pk-title">' + esc(light ? (r.short || r.title) : r.title) + '</div>' +
+      (light ? '' : '<div class="pk-meta">' + esc(meta) + '</div>') +
+      '</button>';
+  }
+  function bindRegistryPickers() {
+    ['george', 'parent', 'network'].forEach(function (prefix) {
+      var box = document.getElementById(prefix + 'Pick');
+      if (!box) return;
+      var light = prefix !== 'george';
+      box.innerHTML = REG.map(function (r) { return pickCardHTML(r, light); }).join('');
+    });
+  }
+  bindRegistryPickers();
+
   // ---------- 空间切换（切换时按当前样板同步渲染目标空间） ----------
   function switchSpace(name) {
     document.querySelectorAll('.spacebtn').forEach(function (b) {
@@ -307,7 +345,7 @@
       exp +
       '<div class="card span-12">' +
         '<div class="kicker"><span class="dot"></span>③ 费曼双译闯关 · 先自己说</div>' +
-        '<h2>8 道具体问题（两级提示 · 参考答案在家长空间）</h2>' +
+        '<h2>' + esc(S.feynman.length) + ' 道具体问题（两级提示 · 参考答案在家长空间）</h2>' +
         '<p style="font-size:.82em">先口头回答；卡住时逐级点开提示。本空间不显示参考答案，答案与朗读请在家长陪练空间查看。</p>' +
         fqCards +
       '</div>' +
@@ -326,9 +364,9 @@
         microQs +
         '<div class="outline"><b>提纲参考：</b>' + microOutline + '</div>' +
       '</div>' +
-      '<div class="card span-12 asset-gallery ' + (sampleKey === 'A' ? 'sA' : 'sB') + '">' +
+      '<div class="card span-12 asset-gallery ' + esc(regOf(sampleKey).gallery) + '">' +
         '<div class="kicker"><span class="dot"></span>历史场景图廊 · 视觉辅助</div>' +
-        '<h2>样板 ' + sampleKey + ' · 历史场景图廊</h2>' +
+        '<h2>' + esc(regOf(sampleKey).tag) + ' · 历史场景图廊</h2>' +
         '<p style="font-size:.84em">图片仅作情境辅助，不承载答题信息；缺失素材显示中性降级。</p>' +
         '<div class="gallery-grid">' + gallerySlots + '</div>' +
       '</div>';
@@ -355,45 +393,35 @@
   }
 
   function experimentHTML(sampleKey) {
-    if (sampleKey === 'A') {
-      return '<div class="card span-8" data-read>' +
-        '<div class="kit-label"><span class="box">2</span>创造实验</div>' +
-        '<h2>国家管理设计师：官位怎么定？</h2>' +
-        '<div class="scenario"><div class="role">角色：国君 · 情境（假设）：如何任命地方管理者</div><p>你会把地方交给世代相传的贵族，还是任命代表中央的官员？请选择并说明理由。</p></div>' +
-        '<div class="opts">' +
-          '<button class="opt" data-exp="A"><div class="ol">方案 A</div><div class="ot">贵族世袭管理地方</div><div class="od">地方由家族世代继承统治权。</div></button>' +
-          '<button class="opt" data-exp="B"><div class="ol">方案 B</div><div class="ot">按军功与国家需要任用</div><div class="od">奖励军功、由国君派官管理地方。</div></button>' +
-        '</div>' +
-        '<div class="result" id="expA"><h4>对应史实：西周分封制</h4><p>分封制下诸侯具有世袭特点，初期巩固统治，但后来地方势力坐大、王室衰微（第4、5课）。这是历史真实结果，非假设推演。</p></div>' +
-        '<div class="result" id="expB"><h4>对应史实：商鞅变法 → 秦朝郡县制</h4><p>商鞅变法奖励军功、确立县制，增强秦国国力（第6课）；秦统一后推行郡县制，主要官员由中央任免（第9课）。</p></div>' +
-        '</div>';
-    }
+    var E = regOf(sampleKey).experiment;
+    if (!E) return '';
+    var opts = E.options.map(function (o, i) {
+      return '<button class="opt" data-exp="' + sampleKey + '_' + i + '">' +
+        '<div class="ol">' + esc(o.label) + '</div><div class="ot">' + esc(o.title) + '</div>' +
+        '<div class="od">' + esc(o.desc) + '</div></button>';
+    }).join('');
+    var results = E.results.map(function (r, i) {
+      return '<div class="result" id="exp-' + sampleKey + '_' + i + '"><h4>' + esc(r.title) + '</h4>' +
+        '<p>' + esc(r.text) + '</p></div>';
+    }).join('');
     return '<div class="card span-8" data-read>' +
       '<div class="kit-label"><span class="box">2</span>创造实验</div>' +
-      '<h2>商队老板：只卖出去，还是双向交换？</h2>' +
-      '<div class="scenario"><div class="role">角色：汉代商队老板 · 情境（假设）：从长安出发</div><p>你有丝绸要运往西域，你会只把商品卖出去，还是同时带回其他地区的物产与知识？</p></div>' +
-      '<div class="opts">' +
-        '<button class="opt" data-exp2="A"><div class="ol">方案 A</div><div class="ot">单向卖出</div><div class="od">只输出商品，不带回任何东西。</div></button>' +
-        '<button class="opt" data-exp2="B"><div class="ol">方案 B</div><div class="ot">双向贸易</div><div class="od">带去丝绸，也带回物产、技术与文化。</div></button>' +
-      '</div>' +
-      '<div class="result" id="exp2A"><h4>假设推演结果</h4><p>缺少双向互通，难以形成持续往来，也体现不出「古代东西方往来的大动脉」的交流价值。</p></div>' +
-      '<div class="result" id="exp2B"><h4>对应史实：丝绸之路</h4><p>陆上丝绸之路促进商品、技术与文化的双向交流（第14课）；造纸术后来逐步外传、佛教传入（第15课，注意时间阶段不同）。</p></div>' +
+      '<h2>' + esc(E.title) + '</h2>' +
+      '<div class="scenario"><div class="role">' + esc(E.role) + '</div><p>' + esc(E.prompt) + '</p></div>' +
+      '<div class="opts">' + opts + '</div>' + results +
       '</div>';
   }
 
-  // 绑定实验决策（2.0 复用）
+  // 绑定实验决策（方案与结果均由样板注册表驱动）
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-exp],[data-exp2]');
+    var b = e.target.closest('[data-exp]');
     if (!b) return;
-    if (b.hasAttribute('data-exp')) {
-      var k = b.getAttribute('data-exp');
-      var r = document.getElementById('exp' + k), o = document.getElementById('exp' + (k === 'A' ? 'B' : 'A'));
-      if (r) r.classList.add('show'); if (o) o.classList.remove('show');
-    } else {
-      var k2 = b.getAttribute('data-exp2');
-      var r2 = document.getElementById('exp2' + k2), o2 = document.getElementById('exp2' + (k2 === 'A' ? 'B' : 'A'));
-      if (r2) r2.classList.add('show'); if (o2) o2.classList.remove('show');
-    }
+    var parts = b.getAttribute('data-exp').split('_');
+    var key = parts[0], idx = parts[1];
+    var res = document.getElementById('exp-' + key + '_' + idx);
+    var other = document.getElementById('exp-' + key + '_' + (idx === '0' ? '1' : '0'));
+    if (res) res.classList.add('show');
+    if (other) other.classList.remove('show');
   });
 
   // ============ 家长陪练空间 ============
@@ -431,7 +459,7 @@
       '<div class="card span-6"><div class="kicker"><span class="dot"></span>常见误解与纠偏</div><h2>避免历史不准确</h2>' + mis + '</div>' +
       '<div class="card span-12"><div class="kicker"><span class="dot"></span>完整播客讲稿</div><h2>' + esc(S.podcast.title) + ' · 全文</h2>' + transcript + '</div>' +
       '<div class="card span-12"><div class="kicker"><span class="dot"></span>逐分钟陪练脚本（25分钟）</div><h2>照稿讲述与提问</h2>' + script + '</div>' +
-      '<div class="card span-12"><div class="kicker"><span class="dot"></span>8 道费曼题 · 参考答案与采分术语</div><h2>含答案朗读（真实神经语音，缺失时浏览器合成降级）</h2>' + answers + '</div>' +
+      '<div class="card span-12"><div class="kicker"><span class="dot"></span>' + esc(S.feynman.length) + ' 道费曼题 · 参考答案与采分术语</div><h2>含答案朗读（真实神经语音，缺失时浏览器合成降级）</h2>' + answers + '</div>' +
       '<div class="card span-12"><div class="kicker"><span class="dot"></span>家长观察记录表</div><h2>结合一次独立口头解释判断掌握</h2>' + obs +
         '<p class="cap-note" style="margin-top:10px">不能仅凭页面完成或点击「我会了」判定掌握。状态仅在知识网络空间按实际表现更新。</p></div>';
 
@@ -441,7 +469,7 @@
         var id = b.getAttribute('data-ans'), q = S.feynman.filter(function (x) { return x.audioId === id; })[0];
         if (b.classList.contains('playing')) { stopAudio(); return; }
         var src = audioSrc(id);
-        if (src) {
+        if (audioReady(id) && src) {
           playAudioId(id, {
             fallbackText: q ? q.answer : '',
             onEnd: function () { b.classList.remove('playing'); b.textContent = '朗读答案'; }
@@ -463,7 +491,9 @@
 
   // 当前样板与三空间同步（state.sample 为跨空间唯一真相源）
   function curSample() {
-    return (state.sample === 'A' || state.sample === 'B') ? state.sample : 'A';
+    var open = openSampleIds();
+    if (open.indexOf(state.sample) >= 0) return state.sample;
+    return open.length ? open[0] : 'A';
   }
   function syncPickers(k) {
     ['george', 'parent', 'network'].forEach(function (prefix) {
