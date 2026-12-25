@@ -97,3 +97,9 @@
 - 转码 16:9 WebP（238 KB，保留原 JPEG）；`assets/asset-manifest.json` B04 → READY 并移除拦截 note。
 - `tests/test_full.py`：样板 B 断言恢复为「全部 READY + 无破图」。
 - 重建 `HISTORY_HIGHWAY_3.0.html`（8107 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 45/45、真实浏览器图廊截图 5 张全显示（B04 带「示意图」角标）无破图。样板 A、B 共 10 张视觉资产全部 READY。
+
+## 2026-12-25 · 修复浅色空间样板选择卡「只显示一个」
+- 用户反馈家长陪练/知识网络空间的样板选择区只看得见一个模板。诊断：DOM 中 A、B 两按钮均存在，但 `.pick` 默认白字+半透明白底是为 George 深棕 `today-card` 设计的；放到浅色卡片（`rgb(255,253,248)`）后，未选中按钮白字融进白底而不可见。非刻意设置，属样式可见性缺陷。
+- `style-3.0.css`：新增 `.sample-pick.light` 浅色主题（未选中浅米底深字带边框、选中赭红底白字）；`src/build_3.0.py` 给 `parentPick`、`networkPick` 加 `light` 类，George 深色卡保持原样。
+- `tests/test_full.py`：新增 2 条断言（浅色主题启用、未选中非白字）。
+- 重建 `HISTORY_HIGHWAY_3.0.html`（8108 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 47/47、`npm test` 36/36；稳态截图确认两卡均清晰可见、对比鲜明。

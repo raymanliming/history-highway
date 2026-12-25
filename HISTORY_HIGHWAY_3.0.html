@@ -435,6 +435,14 @@ footer b{color:var(--ink-soft)}
 .pick .pk-meta{font-size:.76em;opacity:.82}
 .pick .pk-lock{font-size:.7em;margin-top:6px;display:inline-block;padding:2px 8px;border-radius:6px;background:rgba(185,74,46,.85);color:#fff}
 .pick.active .pk-lock{background:var(--accent)}
+/* 浅色卡片上的样板选择（家长/知识网络空间）：未选中也须清晰可见 */
+.sample-pick.light .pick{border:1.5px solid var(--line);background:#faf4e8;color:var(--ink)}
+.sample-pick.light .pick:hover{background:#f1e7d6;border-color:var(--accent);transform:translateY(-2px)}
+.sample-pick.light .pick.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.sample-pick.light .pick.active .pk-tag,
+.sample-pick.light .pick.active .pk-meta{opacity:.92}
+.sample-pick.light .pick .pk-lock{background:rgba(185,74,46,.85)}
+.sample-pick.light .pick.active .pk-lock{background:#fff;color:var(--accent)}
 
 /* 分幕播客播放器 */
 .pod-player{background:linear-gradient(180deg,#fffdf8,#faf4e8)}
@@ -621,7 +629,7 @@ footer b{color:var(--ink-soft)}
       <button class="gate-lock-again" id="gateLock">锁定陪练空间</button>
       <div class="kicker"><span class="dot"></span>家长陪练空间 · 已解锁</div>
       <h3 style="margin:0">选择样板查看完整教学材料</h3>
-      <div class="sample-pick" id="parentPick">
+      <div class="sample-pick light" id="parentPick">
         <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">官位从哪里来？</div></button>
         <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">丝绸之路</div></button>
       </div>
@@ -640,7 +648,7 @@ footer b{color:var(--ink-soft)}
   <div class="card span-12"><div class="kicker"><span class="dot"></span>知识网络空间 · 真实数据关联</div>
     <h2>历史知识不是孤岛，而是一张高速公路网络</h2>
     <p>点击节点查看时间、人物、事件、因果与前后连接；连接状态由家长依据实际口头解释表现评定，不因点击自动升级。</p>
-    <div class="sample-pick" id="networkPick">
+    <div class="sample-pick light" id="networkPick">
       <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">第 4 → 5 → 6 → 9 课</div></button>
       <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">第十二 → 十四 → 十五课</div></button>
     </div>

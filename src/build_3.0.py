@@ -97,7 +97,7 @@ PARENT = '''<section class="space" id="space-parent"><div class="wrap"><div clas
       <button class="gate-lock-again" id="gateLock">锁定陪练空间</button>
       <div class="kicker"><span class="dot"></span>家长陪练空间 · 已解锁</div>
       <h3 style="margin:0">选择样板查看完整教学材料</h3>
-      <div class="sample-pick" id="parentPick">
+      <div class="sample-pick light" id="parentPick">
         <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">官位从哪里来？</div></button>
         <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">丝绸之路</div></button>
       </div>
@@ -118,7 +118,7 @@ NETWORK = '''<section class="space" id="space-network"><div class="wrap"><div cl
   <div class="card span-12"><div class="kicker"><span class="dot"></span>知识网络空间 · 真实数据关联</div>
     <h2>历史知识不是孤岛，而是一张高速公路网络</h2>
     <p>点击节点查看时间、人物、事件、因果与前后连接；连接状态由家长依据实际口头解释表现评定，不因点击自动升级。</p>
-    <div class="sample-pick" id="networkPick">
+    <div class="sample-pick light" id="networkPick">
       <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">第 4 → 5 → 6 → 9 课</div></button>
       <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">第十二 → 十四 → 十五课</div></button>
     </div>

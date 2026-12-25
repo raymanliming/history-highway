@@ -122,6 +122,11 @@ ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 check('切回A三空间同步回A', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_A6\"]')") and ev("document.querySelector('#parentPick .pick.active').dataset.sample") == 'A')
 
+# 浅色卡片上的样板选择卡：家长与网络空间两入口均清晰可见（未选中非白字）
+check('家长与网络选择卡启用浅色主题', ev("['parentPick','networkPick'].every(function(id){return document.getElementById(id).classList.contains('light')})"))
+time.sleep(1)
+check('浅色主题未选中样板非白字', ev("['parentPick','networkPick'].every(function(id){return getComputedStyle(document.querySelector('#'+id+' .pick:not(.active)')).color!=='rgb(255, 255, 255)'})"))
+
 ws.close(); proc.terminate()
 try: proc.wait(timeout=5)
 except Exception: proc.kill()
