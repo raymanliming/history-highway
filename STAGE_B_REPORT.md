@@ -1,7 +1,7 @@
 # HISTORY HIGHWAY 3.0 · 样板 B 阶段报告
 
 > 阶段：样板 B「丝绸之路：古代世界的高速公路」开放与真实浏览器回归
-> 状态：样板 A、B 均已开放并通过全量回归；样板 B 图廊 4 张 WebP 已接入、B04 因国界合规拦截保持降级；**其余 18 课未开发，未批量扩展**
+> 状态：样板 A、B 均已开放并通过全量回归；样板 A、B 共 10 张 WebP 视觉资产全部 READY；**其余 18 课未开发，未批量扩展**
 > 基线：`04_现有项目基线_HISTORY_HIGHWAY_2.0.html`（只读未改动）
 
 ## 一、工作副本备份
@@ -18,11 +18,12 @@
 | `src/build_3.0.py` | 更新 | `STAGE` 改 `'AB'`；解锁 George / 家长 / 知识网络三处 B 入口并去除锁标；页脚同步 |
 | `src/app-3.0.js` | 更新 | 家长课前预习标题通用化为「核心时间线与要点」；更新初始渲染注释 |
 | `tests/test_browser.py` | 更新 | 音频断言改为「全部 READY 且非空」，兼容 A / AB 两种构建 |
-| `assets/asset-manifest.json` | 更新 | B01/B02/B03/B05 → READY；B04 保持 MISSING_ASSET 并加合规拦截 note |
-| `tests/test_full.py` | 更新 | 样板 B 断言改为「除路线底图外 READY + 路线底图降级无破图」 |
-| `CHANGELOG.md` | 更新 | 追加样板 B 阶段与视觉资产接入变更记录 |
+| `assets/asset-manifest.json` | 更新 | B01–B05 全部 → READY |
+| `tests/test_full.py` | 更新 | 新增三空间样板同步断言；样板 B 视觉资产断言为「全部 READY + 无破图」 |
+| `src/app-3.0.js` | 更新 | 三空间样板同步（`state.sample` 为唯一真相源） |
+| `CHANGELOG.md` | 更新 | 追加样板 B 阶段、视觉资产接入、同步修复与 B04 接入变更记录 |
 | `STAGE_B_REPORT.md` | 新增 | 本报告 |
-| `HISTORY_HIGHWAY_3.0_视觉资产包_首批/02_样板B_丝绸之路/*.webp` | 新增 | B01/B02/B03/B05 四张 16:9 WebP（保留原 JPEG） |
+| `HISTORY_HIGHWAY_3.0_视觉资产包_首批/02_样板B_丝绸之路/*.webp` | 新增 | B01–B05 五张 16:9 WebP（保留原 JPEG） |
 
 复用且未改动的既有模块：`data/content.js`、`data/audio-map.json`、`data/audio/*.mp3`、`data/gen_audio.py`、`assets/asset-manifest.json`、`assets/asset-manager.js`、`style-3.0.css`、`tests/test_full.py`。
 
@@ -41,17 +42,16 @@
 - `harness check`：**五道全 PASS**（file-length / l2-members / protocol-marker / l3-headers / code-smells）。
 - `python tests/test_full.py`：**39/39 通过**，含样板 A/B 双空间隔离（泄漏 0）、播客 5 幕、费曼 8 题、两级提示、家长参考答案与 8 个朗读按钮、知识节点（A 4 个 / B 3 个）、81 段真实音频全 READY、无 MISSING_AUDIO、2.0 四条公路/20 课进度/字号工具保留、刷新持久化。
 - `npm test`（样板 A 单样板）：**36/36 通过**。
-- 真实浏览器 DOM 核对：`.pick.locked` 0 个、`.pk-lock` 0 个，三空间 A/B 入口均解锁；样板 B 图廊 4 张真实 WebP 清晰无破图、B04 中性降级卡片排版正常。
+- 真实浏览器 DOM 核对：`.pick.locked` 0 个、`.pk-lock` 0 个，三空间 A/B 入口均解锁；样板 B 图廊 5 张真实 WebP 清晰无破图（B04 带「示意图」角标）。
 - 三空间同步回归：选 B 后家长陪练与知识网络空间同步丝绸之路（含张骞、逐分钟脚本、K_B14 节点），刷新后保持，切回 A 同步回 A；全量回归 **45/45**、单样板 36/36。
 - 物料一致性：样板 B 播客 5 幕、8 道费曼题、家长脚本、双译、微材料题、观察表与 `02_样板B_丝绸之路_播客费曼家长包.md` 一致；42 段音频沿用温暖叙事女声 `zh-CN-XiaoxiaoNeural`。
 
 ## 五、未解决问题 / 待确认
 
-1. **B04 路线底图因国界合规拦截，仍为 `MISSING_ASSET`**：收到的 GEMINI 生成图含现代国界线（里海东岸、阿拉伯半岛、中亚各国笔直边界），与「不画国界/现代国界」规范冲突，且 AI 生成国界不符合国家标准地图要求。请按 `03_样板B_丝绸之路_图片生成提示词.md` 中 B04 要求重新生成**仅含地形、山脉、沙漠、绿洲与一条克制路线、无任何国界线/文字/地名**的底图，放入同目录后用原名 `B04_silk_road_route_base.jpeg` 覆盖，再由 WB AI 转 WebP、更新清单、重建生效。B01/B02/B03/B05 已 READY。
-2. **其余 18 课未开放**（按指令未批量制作）。
-3. 费曼三态自评仅作学习记录，不直接等同掌握；知识节点掌握状态需家长依据一次独立口头解释或迁移题表现评定。
+1. **其余 18 课未开放**（按指令未批量制作）。
+2. 费曼三态自评仅作学习记录，不直接等同掌握；知识节点掌握状态需家长依据一次独立口头解释或迁移题表现评定。
 
-## 六、样板 B 图片放置对照（待用户生成）
+## 六、样板 B 图片接入对照（全部 READY）
 
 目录：`HISTORY_HIGHWAY_3.0_视觉资产包_首批/02_样板B_丝绸之路/`
 
@@ -60,7 +60,7 @@
 | B01 | `B01_han_changan_departure.webp` | 第12课 | READY |
 | B02 | `B02_zhang_qian_mission.webp` | 第14课 | READY |
 | B03 | `B03_oasis_trade_exchange.webp` | 第14课 | READY |
-| B04 | `B04_silk_road_route_base.webp` | 第14课（示意图，地名由网页叠加） | 拦截：含现代国界 |
+| B04 | `B04_silk_road_route_base.webp` | 第14课（示意图，地名由网页叠加） | READY |
 | B05 | `B05_two_way_exchange.webp` | 第14/15课（可选配图） | READY |
 
 转码参数沿用样板 A：`crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85`，16:9 / 1600×900 / 无文字，保留原 JPEG。

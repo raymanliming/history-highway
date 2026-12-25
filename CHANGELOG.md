@@ -91,3 +91,9 @@
 - `src/app-3.0.js`：引入 `curSample()`（state.sample 为唯一真相源）、`syncPickers()`、`renderSpace()`；选样板时同步三空间入口高亮与内容，切空间/解锁/刷新均按当前样板渲染；初始渲染以持久化 state.sample 为准。
 - `tests/test_full.py`：新增 5 条回归断言（选 B 三空间同步高亮、家长同步丝绸之路、知识网络同步丝绸之路、刷新后保持 B、切回 A 三空间同步回 A）。
 - 重建 `HISTORY_HIGHWAY_3.0.html`（8108 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 45/45、`npm test` 36/36；修复前后真实浏览器路径对比通过。
+
+## 2026-12-25 · B04 重做版接入，样板 B 图廊 5/5 READY
+- 用户按提示词重做 `B04_silk_road_route_base.jpeg`（2496×1664, 3:2）；放大审核：细线为蜿蜒河流/水系，无现代国界、无文字/地名/数字/水印，橙色虚线为克制路线轨迹，绘本风格与前 4 张统一，合规通过。
+- 转码 16:9 WebP（238 KB，保留原 JPEG）；`assets/asset-manifest.json` B04 → READY 并移除拦截 note。
+- `tests/test_full.py`：样板 B 断言恢复为「全部 READY + 无破图」。
+- 重建 `HISTORY_HIGHWAY_3.0.html`（8107 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 45/45、真实浏览器图廊截图 5 张全显示（B04 带「示意图」角标）无破图。样板 A、B 共 10 张视觉资产全部 READY。
