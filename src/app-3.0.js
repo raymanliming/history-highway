@@ -424,7 +424,7 @@
     }).join('');
 
     host.innerHTML =
-      '<div class="card span-6"><div class="kicker"><span class="dot"></span>课前预习（家长5分钟）</div><h2>四个站点与核心比较</h2><ul class="lines">' +
+      '<div class="card span-6"><div class="kicker"><span class="dot"></span>课前预习（家长5分钟）</div><h2>核心时间线与要点</h2><ul class="lines">' +
         prep +
       '</ul></div>' +
       '<div class="card span-6"><div class="kicker"><span class="dot"></span>常见误解与纠偏</div><h2>避免历史不准确</h2>' + mis + '</div>' +
@@ -557,7 +557,7 @@
   bindSamplePicker('parent', function (k) { if (state.parentConfirmed) renderParent(k); });
   bindSamplePicker('network', renderNetwork);
 
-  // 初始渲染（样板A；本阶段样板B未开发，保持锁定）
+  // 初始渲染（样板A；样板B已开放，可在三空间入口切换）
   renderGeorge('A');
   renderNetwork('A');
   if (state.parentConfirmed) renderParent(state.sample || 'A');

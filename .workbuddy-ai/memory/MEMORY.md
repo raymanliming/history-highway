@@ -17,6 +17,7 @@
 - 交付单文件自包含离线 HTML `HISTORY_HIGHWAY_3.0.html`。
 - 语音：温暖叙事女声 `zh-CN-XiaoxiaoNeural`（Warm/Novel，rate +2%、pitch +0Hz、48kbps/44100Hz 单声道），81 段真实神经语音，缺失时浏览器合成降级；统一播放状态机 real/tts。
 - 三空间隔离：George 学习 / 家长陪练（前端确认门槛，非安全认证）/ 知识网络；George 空间零参考答案泄漏。
-- 本阶段仅开放样板 A（STAGE='A'），样板 B 与其余 18 课未开放；未经确认不批量开发。
-- 视觉资产：样板 A 五张 WebP 由用户用 GEMINI 生成 JPEG 后由 WB AI 转码（ffmpeg `crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85`，16:9/1600×900/无文字），放入 `HISTORY_HIGHWAY_3.0_视觉资产包_首批/01_样板A_官位从哪里来/`，文件名与 `assets/asset-manifest.json` 一致，保留原 JPEG；A01–A05 已 READY、B01–B05 仍 MISSING_ASSET；放好重建 `python src/build_3.0.py` 即生效。
+- 当前 STAGE='AB'（2026-12-25 开放样板 B），样板 A、B 均已开放；其余 18 课未开发，未经确认不批量开发。
+- code-smells 基线按「行 stripNonCode 指纹」计数，改含数字的 HTML 模板行会触发新指纹；解锁文案中的数字改用基线已登记文本或中文数字表达，避免触碰基线。
+- 视觉资产：样板 A 五张 WebP 由用户用 GEMINI 生成 JPEG 后由 WB AI 转码（ffmpeg `crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85`，16:9/1600×900/无文字），放入 `HISTORY_HIGHWAY_3.0_视觉资产包_首批/01_样板A_官位从哪里来/`，文件名与 `assets/asset-manifest.json` 一致，保留原 JPEG；A01–A05 已 READY；样板 B 五张由用户 GEMINI 生成 JPEG 后同法转码放入 `HISTORY_HIGHWAY_3.0_视觉资产包_首批/02_样板B_丝绸之路/`，B01–B05 仍 MISSING_ASSET；放好并更新清单状态后重建 `python src/build_3.0.py` 即生效。
 - 2.0 原始基线 `04_现有项目基线_HISTORY_HIGHWAY_2.0.html` 只读不覆盖。

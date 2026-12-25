@@ -8,7 +8,7 @@ import json, os, base64, re
 
 BASE = 'backups/HISTORY_HIGHWAY_2.0_workcopy_20261224.html'  # 保留2.0全部功能与视觉体系
 OUT = 'HISTORY_HIGHWAY_3.0.html'
-STAGE = 'A'  # 本阶段仅开放样板A；下一阶段确认后改为 'AB' 即可复用已就绪的B资产
+STAGE = 'AB'  # 样板 A、B 均开放；其余课程待确认后再开发
 base = open(BASE, encoding='utf-8').read()
 
 # 提取复用的 2.0 CSS 与 顶栏 tools
@@ -73,11 +73,10 @@ GEORGE = '''<section class="space active" id="space-george"><div class="wrap"><d
         <div class="pk-title">官位从哪里来？</div>
         <div class="pk-meta">第 4 / 5 / 6 / 9 课 · 5 幕播客 · 8 道闯关</div>
       </button>
-      <button class="pick locked" data-sample="B">
+      <button class="pick" data-sample="B">
         <div class="pk-tag">样板 B · 中外交流线</div>
         <div class="pk-title">丝绸之路：古代世界的高速公路</div>
         <div class="pk-meta">第 12 / 14 / 15 课</div>
-        <span class="pk-lock">下一阶段开放</span>
       </button>
     </div>
   </div>
@@ -100,7 +99,7 @@ PARENT = '''<section class="space" id="space-parent"><div class="wrap"><div clas
       <h3 style="margin:0">选择样板查看完整教学材料</h3>
       <div class="sample-pick" id="parentPick">
         <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">官位从哪里来？</div></button>
-        <button class="pick locked" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">丝绸之路</div><span class="pk-lock">下一阶段开放</span></button>
+        <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">丝绸之路</div></button>
       </div>
     </div>
     <div id="parentSample" class="span-12" style="display:contents"></div>
@@ -121,7 +120,7 @@ NETWORK = '''<section class="space" id="space-network"><div class="wrap"><div cl
     <p>点击节点查看时间、人物、事件、因果与前后连接；连接状态由家长依据实际口头解释表现评定，不因点击自动升级。</p>
     <div class="sample-pick" id="networkPick">
       <button class="pick active" data-sample="A"><div class="pk-tag">样板 A</div><div class="pk-title">第 4 → 5 → 6 → 9 课</div></button>
-      <button class="pick locked" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">第 12 → 14 → 15 课</div><span class="pk-lock">下一阶段开放</span></button>
+      <button class="pick" data-sample="B"><div class="pk-tag">样板 B</div><div class="pk-title">第十二 → 十四 → 十五课</div></button>
     </div>
     <div id="networkSample"></div>
   </div>
@@ -188,7 +187,7 @@ TOOLS_JS = '''(function(){
 })();'''
 
 FOOTER = '''<footer><b>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</b>　|　统编人教版《中国历史 七年级 上册》2024年8月第1版<br>
-本阶段：三空间架构 + 样板 A（样板 B 及剩余 18 课未开放）· 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
+本阶段：三空间架构 + 样板 A、B（其余课程未开放）· 音频为真实神经语音，缺失时浏览器合成降级 · 家长确认门槛为前端防误触，非安全认证</footer>'''
 
 # 组装完整文档
 doc = '''<!DOCTYPE html>

@@ -66,3 +66,13 @@
 - 原字号为单按钮循环（A→A+→A++→A），无独立调小。改为按钮组「A− / 当前档位标签 / A+」：新增 `fontMinusBtn` 与 `fontLabel`，`fontBtn` 保留作 A+ 兼容既有测试。
 - `src/build_3.0.py`：TOOLS_JS 改为独立增减并同步 `--fs`、档位标签、两端 disabled 态，边界不越界；`style-3.0.css` 增 `.fs-ctrl`/`.fs-label`/`.tbtn:disabled` 样式。
 - `python src/build_3.0.py` 重建（4327 KB）。验证：`harness check` 五道全 PASS、`npm test` 32/32、字号专项真实浏览器 6/6（初始 A 且 A− 禁用、A+ 到 1.15/A++1.3 并禁用、A− 逐级回落不越界）。
+
+## 2026-12-25 · 样板 B「丝绸之路」开放
+- 用户确认「现在开始做样板B」。备份 STAGE='A' 产物 → `backups/HISTORY_HIGHWAY_3.0_pre_stageB_20261224.html`（4,432,743 字节）。
+- `src/build_3.0.py`：`STAGE='A'` → `'AB'`；解锁 George / 家长 / 知识网络三处样板 B 入口（移除 `locked` 与「下一阶段开放」锁标），页脚同步为「样板 A、B（其余课程未开放）」。
+- `src/app-3.0.js`：家长空间课前预习标题改为通用的「核心时间线与要点」（兼顾 A/B），更新初始渲染注释；样板 B 的播客/费曼/创造实验/双译/微材料/知识节点均已数据驱动就绪，未改业务逻辑。
+- `tests/test_browser.py`：音频断言改为「全部 READY 且非空」，兼容 AB 产物（81 段）。
+- 重建 `HISTORY_HIGHWAY_3.0.html`（8,107 KB，内嵌 81 段真实神经语音，A39+B42；div 189/189 平衡）。
+- 验证：`harness check` 五道全 PASS、`python tests/test_full.py` 39/39、`npm test` 36/36；真实浏览器 DOM 核对三空间 B 入口全解锁、零锁标；样板 B George 空间截图排版正常、5 个图廊插槽中性降级无破图。
+- 样板 B 内容与 `02_样板B_丝绸之路_播客费曼家长包.md` 逐字一致（5 幕播客、8 道费曼题、家长脚本、3 个知识节点 K_B12→K_B14→K_B15）；42 段音频沿用温暖叙事女声 XiaoxiaoNeural。
+- 边界：B01–B05 视觉资产仍 `MISSING_ASSET`（中性降级），待用户用 GEMINI 生成 JPEG 后转 WebP 接入；其余 18 课未开发。阶段报告：`STAGE_B_REPORT.md`。

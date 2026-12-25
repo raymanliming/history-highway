@@ -94,7 +94,7 @@ check('自评按钮写入进度', ev("JSON.parse(localStorage.getItem('hh3_state
 
 # 5. 真实音频映射
 n_audio = ev("Object.values(window.HH_AUDIO).filter(a=>a.status==='READY').length")
-check('真实音频READY数量=39', n_audio == 39, n_audio)
+check('真实音频全部READY', n_audio == ev("Object.keys(window.HH_AUDIO).length") and n_audio > 0, n_audio)
 check('音频唯一ID映射存在', ev("!!window.HH_AUDIO['A_POD_1'] && !!window.HH_AUDIO['A_F1']"))
 
 # 6. 家长确认门槛 + 隔离
