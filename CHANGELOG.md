@@ -52,3 +52,17 @@
 - 重建 `HISTORY_HIGHWAY_3.0.html`（4,325 KB，仅注入样板 A 39 段真实音频，STAGE='A' 不变；样板 B 未开放）。
 - 真实浏览器测试：回归 `test_browser.py` 31/31 + 语音专项 10/10 通过（含逐段高亮、降级提示、暂停/继续/停止/调速、答案按钮文案恢复）。
 - 历史内容、2.0 基线、家长确认门槛、模式隔离均未改动。
+
+## 2026-12-24 · 样板A 视觉资产转 WebP 并接入
+- 用户用 GEMINI 生成的 5 张 JPEG 放入 `HISTORY_HIGHWAY_3.0_视觉资产包_首批/01_样板A_官位从哪里来/`（2496×1664，3:2）。
+- 内容审核（缩略图逐张核验）：5 张均无文字/数字/水印/伪汉字，服饰器物符合西周/春秋战国/秦代，绘本风格统一，无血腥/Q版；A05 左右对照中间有细竖线，作可选配图不影响使用。
+- 转码：ffmpeg `crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85`，输出 5 张 16:9 WebP（208–336 KB），保留原 JPEG 源文件。
+- `assets/asset-manifest.json`：A01–A05 status 由 MISSING_ASSET 改为 READY；B01–B05 仍 MISSING_ASSET。
+- `python src/build_3.0.py` 重建 `HISTORY_HIGHWAY_3.0.html`（4326 KB），内嵌清单同步为 READY。
+- 测试断言从「降级态」更新为「全插槽 READY + 真实 img 无破图」：`tests/test_browser.py` 32/32、`harness check` 五道全 PASS；真实 Chrome 渲染截图确认图廊 5 张图片正常显示、无破图、排版整齐。
+- 未改源码逻辑，未开放样板 B 与其余 18 课；遵循门禁：新增/改动保持四行头、登记 members、不超 800 行与旧债基线。
+
+## 2026-12-24 · 字号调节补齐调小按钮
+- 原字号为单按钮循环（A→A+→A++→A），无独立调小。改为按钮组「A− / 当前档位标签 / A+」：新增 `fontMinusBtn` 与 `fontLabel`，`fontBtn` 保留作 A+ 兼容既有测试。
+- `src/build_3.0.py`：TOOLS_JS 改为独立增减并同步 `--fs`、档位标签、两端 disabled 态，边界不越界；`style-3.0.css` 增 `.fs-ctrl`/`.fs-label`/`.tbtn:disabled` 样式。
+- `python src/build_3.0.py` 重建（4327 KB）。验证：`harness check` 五道全 PASS、`npm test` 32/32、字号专项真实浏览器 6/6（初始 A 且 A− 禁用、A+ 到 1.15/A++1.3 并禁用、A− 逐级回落不越界）。

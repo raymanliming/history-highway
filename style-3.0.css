@@ -20,6 +20,12 @@
 .space{display:none;animation:fade .4s ease}
 .space.active{display:block}
 
+/* 字号调节按钮组 */
+.fs-ctrl{display:inline-flex;align-items:center;gap:4px}
+.fs-label{min-width:2.2em;text-align:center;font-size:.82em;font-weight:800;color:var(--accent)}
+.tbtn:disabled{opacity:.38;cursor:not-allowed}
+.tbtn:disabled:hover{border-color:var(--line);color:var(--ink-soft)}
+
 /* 今日探索 / 样板选择 */
 .today-card{background:linear-gradient(125deg,#2c2620,#5a3b2c);color:#f7f1e6;border:none}
 .today-card .kicker{color:#e8b27a}

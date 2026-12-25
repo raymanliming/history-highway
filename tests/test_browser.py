@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取命令行 HTML 文件名与样板代号，访问 file:// 页面
-# [OUTPUT]: 执行 31 项三空间与隔离断言，退出码 0 表示全过，1 表示存在失败项
+# [OUTPUT]: 执行三空间与隔离断言（含样板A真实WebP加载校验与字号按钮组边界校验），退出码 0 表示全过，1 表示存在失败项
 # [POS]: tests/ 的单样板浏览器交互测试，验证 George 空间零答案泄漏、播客控件、家长门槛与进度持久化
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """真实浏览器交互测试（Chrome DevTools Protocol）。
@@ -124,10 +124,32 @@ time.sleep(1.0)
 check('刷新后自评保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).fq_A_F1") == 'got')
 check('刷新后家长确认保留', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).parentConfirmed") == True)
 
-# 9. 视觉资产降级（样板A有5个资产A01-A05，全部MISSING_ASSET）
-n_slots = ev("document.querySelectorAll('[data-asset-status=\"MISSING_ASSET\"]').length")
-check('样板A视觉资产5插槽降级', n_slots == 5, n_slots)
-check('无破图img', ev("document.querySelectorAll('img.asset-img').length") == 0)
+# 视觉资产（样板A的WebP已生成并放入目录，应为READY，无破图）
+n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
+n_ready = ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length")
+check('样板A视觉资产全部READY', n_slots > 0 and n_ready == n_slots, f'{n_ready}/{n_slots}')
+check('真实img全部加载', ev("document.querySelectorAll('img.asset-img').length") == n_slots)
+check('无破图img', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
+
+# 字号按钮组（初始 A 档，A− 禁用；A+ 逐级放大至 A++ 禁用；A− 逐级回落不越界）
+check('字号初始档位A且A-禁用',
+      ev("document.getElementById('fontLabel').textContent") == 'A'
+      and ev("document.getElementById('fontMinusBtn').disabled") == True)
+ev("document.getElementById('fontBtn').click()")
+check('A+后档位A+且--fs=1.15',
+      ev("document.getElementById('fontLabel').textContent") == 'A+'
+      and ev("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()") == '1.15')
+ev("document.getElementById('fontBtn').click()")
+check('A++档位且A+禁用且--fs=1.3',
+      ev("document.getElementById('fontLabel').textContent") == 'A++'
+      and ev("document.getElementById('fontBtn').disabled") == True
+      and ev("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()") == '1.3')
+ev("document.getElementById('fontMinusBtn').click()")
+ev("document.getElementById('fontMinusBtn').click()")
+check('A-逐级回落至A不越界',
+      ev("document.getElementById('fontLabel').textContent") == 'A'
+      and ev("document.getElementById('fontMinusBtn').disabled") == True
+      and ev("getComputedStyle(document.documentElement).getPropertyValue('--fs').trim()") == '1')
 
 ws.close()
 proc.terminate()

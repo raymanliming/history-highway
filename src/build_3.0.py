@@ -55,7 +55,7 @@ TOPBAR = '''<div class="topbar"><div class="topbar-in">
   <div class="brand"><div class="brand-mark">HH</div>
     <div class="brand-txt"><b>HISTORY HIGHWAY 3.0</b><span>George 历史知识高速公路 · 七年级中国历史</span></div></div>
   <div class="tools">
-    <button class="tbtn" id="fontBtn" title="切换字号">字号 A+</button>
+    <span class="fs-ctrl"><button class="tbtn" id="fontMinusBtn" title="缩小字号">A−</button><span class="fs-label" id="fontLabel">A</span><button class="tbtn" id="fontBtn" title="放大字号">A+</button></span>
     <button class="tbtn" id="focusBtn" title="专注模式">专注</button>
     <button class="tbtn" id="printBtn" title="打印">打印</button>
   </div>
@@ -144,10 +144,18 @@ NETWORK = '''<section class="space" id="space-network"><div class="wrap"><div cl
 # ---------- 复用 2.0 全局工具 JS（字号/专注/打印/公路展开/20课进度） ----------
 TOOLS_JS = '''(function(){
   var fsLevels=[1,1.15,1.3],fsIdx=0;
-  document.getElementById('fontBtn').addEventListener('click',function(){
-    fsIdx=(fsIdx+1)%fsLevels.length;document.documentElement.style.setProperty('--fs',fsLevels[fsIdx]);
-    this.textContent='字号 '+['A','A+','A++'][fsIdx];this.classList.toggle('on',fsIdx>0);
-  });
+  var fontMinus=document.getElementById('fontMinusBtn'),fontPlus=document.getElementById('fontBtn'),fontLabel=document.getElementById('fontLabel');
+  var fsNames=['A','A+','A++'];
+  function applyFont(){
+    document.documentElement.style.setProperty('--fs',fsLevels[fsIdx]);
+    fontLabel.textContent=fsNames[fsIdx];
+    fontMinus.disabled=fsIdx===0;
+    fontPlus.disabled=fsIdx===fsLevels.length-1;
+    fontPlus.classList.toggle('on',fsIdx>0);
+  }
+  fontMinus.addEventListener('click',function(){if(fsIdx>0){fsIdx--;applyFont();}});
+  fontPlus.addEventListener('click',function(){if(fsIdx<fsLevels.length-1){fsIdx++;applyFont();}});
+  applyFont();
   var focusOn=false;
   document.getElementById('focusBtn').addEventListener('click',function(){
     focusOn=!focusOn;document.body.classList.toggle('focus-mode',focusOn);this.classList.toggle('on',focusOn);

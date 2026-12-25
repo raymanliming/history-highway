@@ -1,0 +1,22 @@
+# HISTORY HIGHWAY 项目约定（长期）
+
+## 工程结构与构建/测试命令（2026-12-24 规整后）
+- 已接入 harness-shackles 五道硬门禁：file-length / l2-members / protocol-marker / l3-headers / code-smells。
+- 目录：`src/`（build_3.0.py、app-3.0.js）、`tests/`（test_browser.py、test_full.py）、`data/`（content.js、audio-map.json、gen_audio.py、audio/*.mp3）、`assets/`（asset-manifest.json、asset-manager.js）、`scripts/`（门禁 checker）、`config/`（shackles.config.js、code-smells.baseline.json）、`backups/`（2.0 基线工作副本，门禁忽略，build 读取）。
+- L1/L2/L3 文档见根与各目录 `CLAUDE.md`。
+- **构建**：根目录执行 `python src/build_3.0.py`（或 `npm run build`），STAGE 常量控制开放样板（A 或 AB）。
+- **单样板测试**：`npm test`（= `python tests/test_browser.py HISTORY_HIGHWAY_3.0.html A`）；全量回归 `python tests/test_full.py`（需 STAGE='AB' 产物）。
+- **改代码后必须运行 `harness check` 且五道全部 PASS 再交付**（或 `npm run check`）。
+
+## 源码规范（硬门禁）
+- 新写或改动的源文件必须保持四行 `[INPUT]/[OUTPUT]/[POS]/[PROTOCOL]` 文件头。
+- 新增文件同步登记到对应目录 `CLAUDE.md` 的 `members` 清单。
+- 单文件不超过 800 行上限；旧债不得超 `config/code-smells.baseline.json` 基线。
+
+## 项目业务约定（沿用）
+- 交付单文件自包含离线 HTML `HISTORY_HIGHWAY_3.0.html`。
+- 语音：温暖叙事女声 `zh-CN-XiaoxiaoNeural`（Warm/Novel，rate +2%、pitch +0Hz、48kbps/44100Hz 单声道），81 段真实神经语音，缺失时浏览器合成降级；统一播放状态机 real/tts。
+- 三空间隔离：George 学习 / 家长陪练（前端确认门槛，非安全认证）/ 知识网络；George 空间零参考答案泄漏。
+- 本阶段仅开放样板 A（STAGE='A'），样板 B 与其余 18 课未开放；未经确认不批量开发。
+- 视觉资产：样板 A 五张 WebP 由用户用 GEMINI 生成 JPEG 后由 WB AI 转码（ffmpeg `crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85`，16:9/1600×900/无文字），放入 `HISTORY_HIGHWAY_3.0_视觉资产包_首批/01_样板A_官位从哪里来/`，文件名与 `assets/asset-manifest.json` 一致，保留原 JPEG；A01–A05 已 READY、B01–B05 仍 MISSING_ASSET；放好重建 `python src/build_3.0.py` 即生效。
+- 2.0 原始基线 `04_现有项目基线_HISTORY_HIGHWAY_2.0.html` 只读不覆盖。
