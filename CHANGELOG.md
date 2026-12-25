@@ -85,3 +85,9 @@
 - `assets/asset-manifest.json`：B01/B02/B03/B05 → READY；B04 保持 MISSING_ASSET + note。
 - `tests/test_full.py`：样板 B 断言更新为「除路线底图外 READY + 路线底图降级无破图」，不新增裸数字指纹。
 - 重建 `HISTORY_HIGHWAY_3.0.html`（8107 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 40/40、真实浏览器图廊截图 4 张清晰无破图 + B04 中性降级卡片排版正常。
+
+## 2026-12-25 · 修复三空间样板不同步
+- 用户反馈：在 George 空间选丝绸之路后，家长陪练与知识网络空间仍停在样板 A（内容未同步）。真实浏览器诊断确认根因：`switchSpace` 不重渲染、各空间初始固定 A、`bindSamplePicker` 只渲染当前空间且不同步其它空间 active。
+- `src/app-3.0.js`：引入 `curSample()`（state.sample 为唯一真相源）、`syncPickers()`、`renderSpace()`；选样板时同步三空间入口高亮与内容，切空间/解锁/刷新均按当前样板渲染；初始渲染以持久化 state.sample 为准。
+- `tests/test_full.py`：新增 5 条回归断言（选 B 三空间同步高亮、家长同步丝绸之路、知识网络同步丝绸之路、刷新后保持 B、切回 A 三空间同步回 A）。
+- 重建 `HISTORY_HIGHWAY_3.0.html`（8108 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 45/45、`npm test` 36/36；修复前后真实浏览器路径对比通过。

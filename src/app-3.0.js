@@ -1,6 +1,6 @@
 /*
 [INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage 与浏览器 Audio/speechSynthesis 接口
-[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练、知识网络），写入本地进度键 hh3_state_v1
+[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
 [POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进 HISTORY_HIGHWAY_3.0.html，只渲染孩子空间允许可见的内容
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -229,7 +229,7 @@
     stepAct(startIdx);
   }
 
-  // ---------- 空间切换 ----------
+  // ---------- 空间切换（切换时按当前样板同步渲染目标空间） ----------
   function switchSpace(name) {
     document.querySelectorAll('.spacebtn').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-space') === name);
@@ -238,6 +238,7 @@
       s.classList.toggle('active', s.id === 'space-' + name);
     });
     stopAudio();
+    renderSpace(name, curSample());
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   document.querySelectorAll('.spacebtn').forEach(function (b) {
@@ -460,6 +461,25 @@
     });
   }
 
+  // 当前样板与三空间同步（state.sample 为跨空间唯一真相源）
+  function curSample() {
+    return (state.sample === 'A' || state.sample === 'B') ? state.sample : 'A';
+  }
+  function syncPickers(k) {
+    ['george', 'parent', 'network'].forEach(function (prefix) {
+      var box = document.getElementById(prefix + 'Pick');
+      if (!box) return;
+      box.querySelectorAll('[data-sample]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-sample') === k);
+      });
+    });
+  }
+  function renderSpace(name, k) {
+    if (name === 'george') renderGeorge(k);
+    else if (name === 'network') renderNetwork(k);
+    else if (name === 'parent' && state.parentConfirmed) renderParent(k);
+  }
+
   // 家长确认门槛
   var gateBtn = document.getElementById('gateConfirm');
   var gateCard = document.getElementById('gateCard');
@@ -468,7 +488,7 @@
     state.parentConfirmed = true; save();
     gateCard.style.display = 'none';
     gateContent.classList.add('unlocked');
-    renderParent(state.sample || 'A');
+    renderParent(curSample());
   }
   if (state.parentConfirmed) unlockParent();
   if (gateBtn) gateBtn.addEventListener('click', unlockParent);
@@ -538,27 +558,28 @@
     showDetail(chain[0]);
   }
 
-  // ---------- 各空间样板选择 ----------
-  function bindSamplePicker(prefix, renderFn) {
+  // ---------- 各空间样板选择（三空间入口同步高亮与内容） ----------
+  function bindSamplePicker(prefix) {
     var box = document.getElementById(prefix + 'Pick');
     if (!box) return;
     box.querySelectorAll('[data-sample]').forEach(function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-sample');
         if (b.classList.contains('locked')) return;
-        box.querySelectorAll('[data-sample]').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
         state.sample = k; save();
-        renderFn(k);
+        syncPickers(k);
+        ['george', 'parent', 'network'].forEach(function (name) { renderSpace(name, k); });
       });
     });
   }
-  bindSamplePicker('george', renderGeorge);
-  bindSamplePicker('parent', function (k) { if (state.parentConfirmed) renderParent(k); });
-  bindSamplePicker('network', renderNetwork);
+  bindSamplePicker('george');
+  bindSamplePicker('parent');
+  bindSamplePicker('network');
 
-  // 初始渲染（样板A；样板B已开放，可在三空间入口切换）
-  renderGeorge('A');
-  renderNetwork('A');
-  if (state.parentConfirmed) renderParent(state.sample || 'A');
+  // 初始渲染（以持久化的 state.sample 为准，三空间同步）
+  var k0 = curSample();
+  syncPickers(k0);
+  renderSpace('george', k0);
+  renderSpace('network', k0);
+  if (state.parentConfirmed) renderSpace('parent', k0);
 })();

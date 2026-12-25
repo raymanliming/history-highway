@@ -111,6 +111,21 @@ ev("document.querySelector('#networkSample [data-m=\"4\"]').click()")
 cmd('Page.reload'); time.sleep(0.8)
 check('刷新后进度保留', ev("JSON.parse(localStorage.getItem('hh3_prog')).length") == 1)
 
+# 三空间样板同步（state.sample 为唯一真相源，切选/切换/刷新后一致）
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+ev("document.querySelector('#georgePick [data-sample=\"B\"]').click()")
+synced = "['george','parent','network'].every(function(p){return document.querySelector('#'+p+'Pick .pick.active').dataset.sample==='B'})"
+check('选B后三空间入口同步高亮', ev(synced))
+ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+check('家长空间同步丝绸之路', '张骞' in ev("document.getElementById('parentSample').innerText") and '逐分钟陪练脚本' in ev("document.getElementById('parentSample').innerText"))
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+check('知识网络同步丝绸之路', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_B14\"]')") and '张骞' in ev("document.getElementById('networkSample').innerText"))
+cmd('Page.reload'); time.sleep(1)
+check('刷新后三空间同步保持B', ev(synced) and '张骞' in ev("document.getElementById('parentSample').innerText"))
+ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+check('切回A三空间同步回A', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_A6\"]')") and ev("document.querySelector('#parentPick .pick.active').dataset.sample") == 'A')
+
 ws.close(); proc.terminate()
 try: proc.wait(timeout=5)
 except Exception: proc.kill()
