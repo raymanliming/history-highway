@@ -58,13 +58,14 @@ for S in ['A', 'B']:
     check(f'样板{S} George空间无参考答案泄漏', len(leak) == 0, f'泄漏{len(leak)}')
     check(f'样板{S} 播客5幕', ev("document.querySelectorAll('#georgeSample .act-tab').length") == 5)
     check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
-    # 样板A的WebP已就绪(READY)；样板B图片未生成，仍为降级态
+    # 样板A全部READY；样板B除路线底图B04因国界合规拦截外，其余READY
     n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
     if S == 'A':
         check(f'样板{S} 视觉资产全部READY', n_slots > 0 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == n_slots)
         check(f'样板{S} 真实img无破图', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
     else:
-        check(f'样板{S} 视觉资产全部降级', n_slots > 0 and ev("document.querySelectorAll('[data-asset-status=\"MISSING_ASSET\"]').length") == n_slots)
+        check(f'样板{S} 除路线底图外READY', n_slots > 0 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == n_slots - 1)
+        check(f'样板{S} 路线底图降级无破图', ev("document.querySelectorAll('[data-asset-status=\"MISSING_ASSET\"]').length") == 1 and ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
     check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
     # 一级/二级提示
     ev("document.querySelector('[data-hint=\"1\"]').click()")

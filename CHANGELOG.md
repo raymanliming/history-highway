@@ -76,3 +76,12 @@
 - 验证：`harness check` 五道全 PASS、`python tests/test_full.py` 39/39、`npm test` 36/36；真实浏览器 DOM 核对三空间 B 入口全解锁、零锁标；样板 B George 空间截图排版正常、5 个图廊插槽中性降级无破图。
 - 样板 B 内容与 `02_样板B_丝绸之路_播客费曼家长包.md` 逐字一致（5 幕播客、8 道费曼题、家长脚本、3 个知识节点 K_B12→K_B14→K_B15）；42 段音频沿用温暖叙事女声 XiaoxiaoNeural。
 - 边界：B01–B05 视觉资产仍 `MISSING_ASSET`（中性降级），待用户用 GEMINI 生成 JPEG 后转 WebP 接入；其余 18 课未开发。阶段报告：`STAGE_B_REPORT.md`。
+
+## 2026-12-25 · 样板 B 视觉资产接入（4 张 READY，B04 合规拦截）
+- 用户用 GEMINI 生成 5 张 JPEG（2496×1664, 3:2）放入 `02_样板B_丝绸之路/`；逐张缩略图内容审核。
+- B01/B02/B03/B05 合格（无文字/数字/水印/Logo，西汉使团/张骞跋涉/绿洲双向交换/多向交流，绘本风格统一）。
+- **B04 路线底图合规拦截**：放大核查发现含现代国界线（里海东岸、阿拉伯半岛、中亚各国笔直边界），与「不画国界/现代国界」规范冲突，且 AI 生成国界不符合国家标准地图要求；保持 `MISSING_ASSET`，清单加 note 说明，待重新生成纯地形与克制路线底图。
+- 转码 4 张：ffmpeg `crop=2496:1404:0:130,scale=1600:900` + `libwebp -q:v 85` → 16:9 / 1600×900 WebP（270–409 KB），保留原 JPEG。
+- `assets/asset-manifest.json`：B01/B02/B03/B05 → READY；B04 保持 MISSING_ASSET + note。
+- `tests/test_full.py`：样板 B 断言更新为「除路线底图外 READY + 路线底图降级无破图」，不新增裸数字指纹。
+- 重建 `HISTORY_HIGHWAY_3.0.html`（8107 KB）。验证：`harness check` 五道全 PASS、`test_full.py` 40/40、真实浏览器图廊截图 4 张清晰无破图 + B04 中性降级卡片排版正常。
