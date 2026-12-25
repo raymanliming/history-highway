@@ -133,3 +133,9 @@
 - 修复 `sw.js` 预缓存列表引用不存在文件导致 PWA 安装失败的问题（按开放样板动态生成 `./content/<样板>.js`）；知识网络 bootstrap 保留一跳 prev/next 邻居节点，避免跨链详情显示裸 ID。
 - `gen_audio.py` 升级适配 `edge-tts 7.4.2`（旧版 7.2.7 握手被微软返回 403），加入 4 路限流与 3 次自动重试。
 - F01–F05、H01–H05 视觉资产占位 `MISSING_ASSET` 与提示词目录已建；`code-smells.baseline.json` 因新增样板数映射与 Python 限流/重试常量重新生成基线。
+
+## 2026-12-25 · 修复目录包首页样板卡重复堆叠（72 张 → 8 张）
+- 根因：`build_dir` 为每个 `content/<样板>.js` 都内嵌了全量 `registry.js` 并把 `window.HH_REGISTRY`（8 项）与自身注册项各 `concat` 一次，8 个分包叠加导致 `D.registry` 含 72 项（每样板重复 9 次，9 张 A 卡同亮白色）；bootstrap 未去重。全量测试原先只用 `querySelector` 点首卡、节点又按对象键覆盖，未暴露此问题。
+- 修复：`content/<样板>.js` 只注入本样板 1 条注册项、本样板正文与「链上 + 一跳 prev/next 邻居」节点闭包，不再内嵌 `registry.js` 全量表；单文件 `build_content_script` 同步采用一跳邻居闭包；`BOOTSTRAP_JS` 增加 `seen` 按 `r.id` 去重兜底。
+- 镣铐加固：`test_full.py` 新增注册表 ID 无重复、三个空间选择卡数量等于注册表长度且无重复、每个选择器仅一张 `.pick.active` 共 5 条断言。全量 151/151、单文件 36/36、五道门禁全 PASS（未改 code-smells 基线）。
+

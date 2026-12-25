@@ -212,7 +212,12 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 def build_content_script(asset_manifest_obj):
     """目录包：每个样板一个 content/<id>.js；单文件：内嵌全部开放的 content_data。"""
     payload = {'version': content_data['version'], 'registry': [], 'knowledgeNodes': {}, 'samples': {}}
-    payload['knowledgeNodes'] = {k: content_data['knowledgeNodes'][k] for r in content_data['registry'] for k in content_data['samples'][r['id']]['knowledge']['chain'] if k in content_data['knowledgeNodes']}
+    chain_ids = {k for r in content_data['registry'] for k in content_data['samples'][r['id']]['knowledge']['chain']}
+    node_ids = set(chain_ids)
+    for k in chain_ids:
+        nb = nodes_data.get(k) or {}
+        node_ids.update(nb.get('prev', []) + nb.get('next', []))
+    payload['knowledgeNodes'] = {k: nodes_data[k] for k in sorted(node_ids) if k in nodes_data}
     for r in content_data['registry']:
         kid = r['id']
         payload['registry'].append(r)
@@ -249,9 +254,11 @@ BOOTSTRAP_JS = '''window.__HH_SAMPLE_BOOTSTRAP__ = function (D, AUDIO) {
   D.registry = [];
   D.samples = {};
   D.knowledgeNodes = {};
+  var seen = {};
   registry.forEach(function (r) {
-    if (r.locked) return;
+    if (r.locked || seen[r.id]) return;
     if (samples[r.id]) {
+      seen[r.id] = true;
       D.registry.push(r);
       D.samples[r.id] = samples[r.id];
       samples[r.id].knowledge.chain.forEach(function (id) {
@@ -316,17 +323,20 @@ def build_dir(asset_manifest_obj):
     sample_tags = []
     for r in content_data['registry']:
         kid = r['id']
-        payload = {'registry': [r], 'knowledgeNodes': {}, 'samples': {kid: content_data['samples'][kid]}}
-        for nid in content_data['samples'][kid]['knowledge']['chain']:
-            payload['knowledgeNodes'][nid] = content_data['knowledgeNodes'][nid]
+        # 每个分包只注入本样板注册项、正文与链上节点（含一跳邻居）；不内嵌全量 registry_js
+        payload_samples = {kid: content_data['samples'][kid]}
+        chain_ids = content_data['samples'][kid]['knowledge']['chain']
+        node_ids = set(chain_ids)
+        for nid in chain_ids:
+            nb = nodes_data.get(nid) or {}
+            node_ids.update(nb.get('prev', []) + nb.get('next', []))
+        payload_nodes = {nid: nodes_data[nid] for nid in sorted(node_ids) if nid in nodes_data}
         rel = 'content/' + kid + '.js'
         with open(OUT_DIR + '/' + rel, 'w', encoding='utf-8') as f:
-            f.write('window.HH_DATA = window.HH_DATA || {version:' + repr(content_data['version']) + ',registry:[],knowledgeNodes:{},samples:{}};\n')
-            f.write(registry_js + '\n')
-            f.write('window.HH_DATA.registry = window.HH_DATA.registry.concat(window.HH_REGISTRY);\n')
-            f.write('Object.assign(window.HH_DATA.knowledgeNodes, window.HH_KNOWLEDGE_NODES);\n')
-            f.write('window.HH_DATA.registry = window.HH_DATA.registry.concat(' + json.dumps(payload['registry'], ensure_ascii=False, separators=(',', ':')) + ');\n')
-            f.write('Object.assign(window.HH_DATA.samples, ' + json.dumps(payload['samples'], ensure_ascii=False, separators=(',', ':')) + ');\n')
+            f.write('window.HH_DATA = window.HH_DATA || {version:' + json.dumps(content_data['version']) + ',registry:[],knowledgeNodes:{},samples:{}};\n')
+            f.write('window.HH_DATA.registry.push(' + json.dumps(r, ensure_ascii=False, separators=(',', ':')) + ');\n')
+            f.write('Object.assign(window.HH_DATA.samples, ' + json.dumps(payload_samples, ensure_ascii=False, separators=(',', ':')) + ');\n')
+            f.write('Object.assign(window.HH_DATA.knowledgeNodes, ' + json.dumps(payload_nodes, ensure_ascii=False, separators=(',', ':')) + ');\n')
         sample_tags.append('<script src="./' + rel + '"></script>')
         adir = OUT_DIR + '/audio/' + kid
         os.makedirs(adir, exist_ok=True)

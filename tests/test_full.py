@@ -125,12 +125,16 @@ check('刷新后三空间同步保持B', ev(synced) and '张骞' in ev("document
 ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 check('切回A三空间同步回A', ev("!!document.querySelector('#networkSample .kn-node[data-node=\"K_L06\"]')") and ev("document.querySelector('#parentPick .pick.active').dataset.sample") == 'A')
+check('三空间选择器各自仅一张激活卡', ev("['georgePick','parentPick','networkPick'].every(function(id){return document.querySelectorAll('#'+id+' .pick.active').length===1})"))
 
 # 课次级知识节点：跨样板共享单一真相源
 check('知识节点为课次级ID', ev("Object.keys(window.HH_DATA.knowledgeNodes).every(function(k){return /^K_L\\d{2}$/.test(k)})"))
 expected_lessons = ['K_L01', 'K_L02', 'K_L03', 'K_L04', 'K_L05', 'K_L06', 'K_L07', 'K_L08', 'K_L09', 'K_L10', 'K_L11', 'K_L12', 'K_L13', 'K_L14', 'K_L15', 'K_L16', 'K_L17', 'K_L18', 'K_L19', 'K_L20']
 check('20课节点全覆盖(K_L01至K_L20)', ev("Object.keys(window.HH_DATA.knowledgeNodes).sort()") == expected_lessons)
 check('跨链prev/next邻居已注入无裸ID', ev("Object.values(window.HH_DATA.knowledgeNodes).every(function(n){return (n.prev||[]).concat(n.next||[]).every(function(id){return !!window.HH_DATA.knowledgeNodes[id]})})"))
+check('注册表无重复样板ID', ev("var ids=window.HH_DATA.registry.map(function(r){return r.id});new Set(ids).size===ids.length"))
+for prefix in ['georgePick', 'parentPick', 'networkPick']:
+    check(f'{prefix}选择卡数量等于注册表且无重复', ev(f"(function(){{var btns=document.querySelectorAll('#{prefix} [data-sample]');var ids=[].map.call(btns,function(b){{return b.getAttribute('data-sample')}});return btns.length===window.HH_DATA.registry.length&&new Set(ids).size===ids.length}})()"))
 check('样板链仅引用课次级节点', ev("Object.keys(window.HH_DATA.samples).every(function(s){return window.HH_DATA.samples[s].knowledge.chain.every(function(id){return !!window.HH_DATA.knowledgeNodes[id]})})"))
 def click(sel):
     ev("document.querySelector(" + json.dumps(sel) + ").click()")
