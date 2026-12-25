@@ -1394,6 +1394,318 @@
    "voice": "zh-CN-XiaoxiaoNeural",
    "status": "READY",
    "bytes": 130316
+  },
+  "D_POD_1": {
+   "file": "data/audio/D_POD_1.mp3",
+   "kind": "podcast",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 528265
+  },
+  "D_POD_1_P0": {
+   "file": "data/audio/D_POD_1_P0.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 35961
+  },
+  "D_POD_1_P1": {
+   "file": "data/audio/D_POD_1_P1.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 81414
+  },
+  "D_POD_1_P2": {
+   "file": "data/audio/D_POD_1_P2.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 114485
+  },
+  "D_POD_1_P3": {
+   "file": "data/audio/D_POD_1_P3.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 122009
+  },
+  "D_POD_1_P4": {
+   "file": "data/audio/D_POD_1_P4.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 143168
+  },
+  "D_POD_1_P5": {
+   "file": "data/audio/D_POD_1_P5.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 36902
+  },
+  "D_POD_2": {
+   "file": "data/audio/D_POD_2.mp3",
+   "kind": "podcast",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 438142
+  },
+  "D_POD_2_P0": {
+   "file": "data/audio/D_POD_2_P0.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 19504
+  },
+  "D_POD_2_P1": {
+   "file": "data/audio/D_POD_2_P1.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 40507
+  },
+  "D_POD_2_P2": {
+   "file": "data/audio/D_POD_2_P2.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 105081
+  },
+  "D_POD_2_P3": {
+   "file": "data/audio/D_POD_2_P3.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 97558
+  },
+  "D_POD_2_P4": {
+   "file": "data/audio/D_POD_2_P4.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 124046
+  },
+  "D_POD_2_P5": {
+   "file": "data/audio/D_POD_2_P5.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 57120
+  },
+  "D_POD_3": {
+   "file": "data/audio/D_POD_3.mp3",
+   "kind": "podcast",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 474348
+  },
+  "D_POD_3_P0": {
+   "file": "data/audio/D_POD_3_P0.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 36275
+  },
+  "D_POD_3_P1": {
+   "file": "data/audio/D_POD_3_P1.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 111351
+  },
+  "D_POD_3_P2": {
+   "file": "data/audio/D_POD_3_P2.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 137212
+  },
+  "D_POD_3_P3": {
+   "file": "data/audio/D_POD_3_P3.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 142227
+  },
+  "D_POD_3_P4": {
+   "file": "data/audio/D_POD_3_P4.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 51791
+  },
+  "D_POD_4": {
+   "file": "data/audio/D_POD_4.mp3",
+   "kind": "podcast",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 420431
+  },
+  "D_POD_4_P0": {
+   "file": "data/audio/D_POD_4_P0.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 84236
+  },
+  "D_POD_4_P1": {
+   "file": "data/audio/D_POD_4_P1.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 34080
+  },
+  "D_POD_4_P2": {
+   "file": "data/audio/D_POD_4_P2.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 51008
+  },
+  "D_POD_4_P3": {
+   "file": "data/audio/D_POD_4_P3.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 149437
+  },
+  "D_POD_4_P4": {
+   "file": "data/audio/D_POD_4_P4.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 105865
+  },
+  "D_POD_5": {
+   "file": "data/audio/D_POD_5.mp3",
+   "kind": "podcast",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 357267
+  },
+  "D_POD_5_P0": {
+   "file": "data/audio/D_POD_5_P0.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 13235
+  },
+  "D_POD_5_P1": {
+   "file": "data/audio/D_POD_5_P1.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 177963
+  },
+  "D_POD_5_P2": {
+   "file": "data/audio/D_POD_5_P2.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 98185
+  },
+  "D_POD_5_P3": {
+   "file": "data/audio/D_POD_5_P3.mp3",
+   "kind": "podcast_seg",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 71227
+  },
+  "D_F1": {
+   "file": "data/audio/D_F1.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 109627
+  },
+  "D_F2": {
+   "file": "data/audio/D_F2.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 101006
+  },
+  "D_F3": {
+   "file": "data/audio/D_F3.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 127808
+  },
+  "D_F4": {
+   "file": "data/audio/D_F4.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 134704
+  },
+  "D_F5": {
+   "file": "data/audio/D_F5.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 115112
+  },
+  "D_F6": {
+   "file": "data/audio/D_F6.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 110254
+  },
+  "D_F7": {
+   "file": "data/audio/D_F7.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 115739
+  },
+  "D_F8": {
+   "file": "data/audio/D_F8.mp3",
+   "kind": "feynman",
+   "sample": "D",
+   "voice": "zh-CN-XiaoxiaoNeural",
+   "status": "READY",
+   "bytes": 146616
   }
  }
 }

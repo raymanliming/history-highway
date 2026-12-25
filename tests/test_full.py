@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
-# [OUTPUT]: 执行目录包样板 A/B/C/G 双空间隔离、外置音频按需加载与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
+# [OUTPUT]: 执行目录包样板 A/B/C/D/G 双空间隔离、外置音频按需加载与 2.0 回归断言，退出码 0 表示全过，1 表示存在失败项
 # [POS]: tests/ 的全量回归测试，供目录包主交付的双样板回归、外置音频与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
@@ -49,7 +49,7 @@ ev("localStorage.clear()"); cmd('Page.reload'); time.sleep(0.8)
 check('三空间入口', ev("document.querySelectorAll('.spacebtn').length") == 3)
 check('默认George空间', ev("document.getElementById('space-george').classList.contains('active')"))
 
-for S in ['A', 'B', 'C', 'G']:
+for S in ['A', 'B', 'C', 'D', 'G']:
     # George 空间切换到该样板
     ev(f"document.querySelector('#georgePick [data-sample=\"{S}\"]').click()")
     g = ev("document.getElementById('space-george').innerText")
@@ -60,7 +60,7 @@ for S in ['A', 'B', 'C', 'G']:
     check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
     # 样板A、B视觉资产全部READY
     n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
-    expect_ready = 0 if S == 'G' else n_slots
+    expect_ready = 0 if S in ('D', 'G') else n_slots
     check(f'样板{S} 视觉资产READY数符合阶段', n_slots == 5 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == expect_ready)
     check(f'样板{S} 真实img无破图', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
     check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
@@ -85,7 +85,7 @@ for S in ['A', 'B', 'C', 'G']:
     # 知识网络
     ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
     ev(f"document.querySelector('#networkPick [data-sample=\"{S}\"]').click()")
-    expect_n = {'A': 4, 'B': 3, 'C': 4, 'G': 5}[S]
+    expect_n = {'A': 4, 'B': 3, 'C': 4, 'D': 4, 'G': 5}[S]
     check(f'样板{S} 知识节点{expect_n}个', ev("document.querySelectorAll('#networkSample .kn-node').length") == expect_n)
     check(f'样板{S} 节点详情可展开', ev("document.getElementById('knDetail').classList.contains('show')"))
 
