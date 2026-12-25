@@ -170,6 +170,19 @@ check('锁定后刷新仍需密码', ev("getComputedStyle(document.getElementByI
 ev("document.getElementById('gatePin').value='135790';document.getElementById('gateConfirm').click()")
 check('正确PIN再次解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") != 'none')
 
+# 阅读友好模式与段落聚光灯
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+check('阅读友好开关存在', ev("!!document.getElementById('readBtn')"))
+ev("document.getElementById('readBtn').click()")
+check('阅读友好模式生效', ev("document.body.classList.contains('read-mode')") and ev("getComputedStyle(document.querySelector('#georgeSample .act-text p')).letterSpacing") != 'normal')
+ev("document.getElementById('readBtn').click()")
+check('阅读友好模式可关闭', ev("!document.body.classList.contains('read-mode')"))
+check('聚光灯与只听模式按钮存在', ev("['spot','toggletext'].every(c=>!!document.querySelector('[data-pod=\"'+c+'\"]'))"))
+ev("document.querySelector('#georgeSample .act-text p .mini-speak').click()")
+check('播放段落触发聚光灯', ev("document.querySelector('#georgeSample .act-text.spot-on p.speaking') !== null"))
+ev("document.querySelector('#georgeSample [data-pod=\"stop\"]').click()")
+check('停止后聚光灯清除', ev("document.querySelectorAll('#georgeSample .act-text.spot-on').length") == 0)
+
 ws.close()
 proc.terminate()
 try: proc.wait(timeout=5)

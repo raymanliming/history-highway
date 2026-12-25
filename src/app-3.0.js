@@ -1,6 +1,6 @@
 /*
 [INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与 PIN 哈希）、sessionStorage（家长解锁态）与浏览器 Audio/speechSynthesis 接口
-[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练 PIN 门槛、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
+[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练 PIN 门槛、知识网络），含播客段落聚光灯与只听模式（偏好键 hh3_spot_v1）；以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
 [POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进产物，只渲染孩子空间允许可见的内容，知识节点状态按课次级ID跨样板共享
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -60,6 +60,20 @@
   }
   function clearActHighlight() {
     document.querySelectorAll('.act-text p.speaking').forEach(function (x) { x.classList.remove('speaking'); });
+    document.querySelectorAll('.act-text.spot-on').forEach(function (x) { x.classList.remove('spot-on'); });
+  }
+  // 段落聚光灯：当前朗读段放大提亮并滚入视野，其余段淡化；偏好持久化，默认开启
+  var SPOT_LS = 'hh3_spot_v1';
+  function spotEnabled() {
+    try { return localStorage.getItem(SPOT_LS) !== '0'; } catch (e) { return true; }
+  }
+  function spotlightParagraph(p) {
+    if (!p) return;
+    var box = p.closest('.act-text');
+    if (!box) return;
+    if (spotEnabled()) box.classList.add('spot-on');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { p.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) {}
   }
   /** 播放音频ID；缺失时用 speechSynthesis 降级（不阻塞交互） */
   function playAudioId(id, opt) {
@@ -136,7 +150,8 @@
       '<button class="pod-btn" data-pod="pause">暂停</button>' +
       '<button class="pod-btn" data-pod="resume">继续</button>' +
       '<button class="pod-btn" data-pod="stop">停止</button>' +
-      '<button class="pod-btn" data-pod="toggletext">隐藏文字</button>' +
+      '<button class="pod-btn" data-pod="toggletext">只听模式</button>' +
+      '<button class="pod-btn" data-pod="spot">聚光灯：' + (spotEnabled() ? '开' : '关') + '</button>' +
       '<div class="pod-speed">语速' +
         '<button data-rate="0.75">慢</button>' +
         '<button data-rate="1" class="on">正常</button>' +
@@ -162,9 +177,16 @@
         } else if (cmd === 'stop') {
           stopAudio(); root.querySelector('#podStatus').textContent = '已停止';
         } else if (cmd === 'toggletext') {
-          var t = root.querySelector('.act-text');
+          var t = root.querySelector('.act-panel.active .act-text') || root.querySelector('.act-text');
           var hidden = t.classList.toggle('hidden-text');
-          b.textContent = hidden ? '显示文字' : '隐藏文字';
+          b.textContent = hidden ? '显示文字' : '只听模式';
+        } else if (cmd === 'spot') {
+          var on = !spotEnabled();
+          try { localStorage.setItem(SPOT_LS, on ? '1' : '0'); } catch (e) {}
+          b.textContent = '聚光灯：' + (on ? '开' : '关');
+          root.querySelectorAll('.act-text').forEach(function (t) {
+            t.classList.toggle('spot-on', on && !!t.querySelector('p.speaking'));
+          });
         }
       });
     });
@@ -195,10 +217,15 @@
         // 先启动播放（内部 stopAudio 会清高亮），再加高亮，避免被自身清除
         var kind = playAudioId(act.audioId + '_P' + pi, {
           fallbackText: text,
-          onEnd: function () { p.classList.remove('speaking'); }
+          onEnd: function () {
+            p.classList.remove('speaking');
+            var box = p.closest('.act-text');
+            if (box) box.classList.remove('spot-on');
+          }
         });
         root.querySelectorAll('.act-text p').forEach(function (x) { x.classList.remove('speaking'); });
         p.classList.add('speaking');
+        spotlightParagraph(p);
         root.querySelector('#podStatus').textContent = kind === 'real'
           ? '朗读段落 ' + (pi + 1)
           : '浏览器合成降级 · 段落 ' + (pi + 1);
@@ -222,7 +249,7 @@
         // 先播放（内部 stopAudio 清高亮），再高亮当前段，避免被自身清除
         var kind = playAudioId(id, { fallbackText: act.paragraphs[pi] });
         paras.forEach(function (x) { x.classList.remove('speaking'); });
-        if (p) p.classList.add('speaking');
+        if (p) { p.classList.add('speaking'); spotlightParagraph(p); }
         if (player.audio) {
           player.audio.onended = function () {
             player.audio = null; player.id = null;

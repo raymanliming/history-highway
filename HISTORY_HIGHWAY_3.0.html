@@ -475,10 +475,32 @@ footer b{color:var(--ink-soft)}
 .act-panel h3{color:var(--accent);font-size:1.05em;margin-bottom:10px}
 .act-text p{
   font-size:.98em;line-height:2;color:var(--ink);padding:8px 14px;border-radius:10px;margin:6px 0;
-  background:var(--card-2);border-left:3px solid transparent;transition:.2s;
+  background:var(--card-2);border-left:3px solid transparent;transition:opacity .35s,transform .35s,background .2s,border-color .2s;
 }
 .act-text p.speaking{background:var(--accent-soft);border-left-color:var(--accent)}
-.act-text.hidden-text{display:none}
+/* 段落聚光灯：播放时当前段放大提亮，其余段淡化，帮助专注 */
+.act-text.spot-on p{opacity:.3}
+.act-text.spot-on p.speaking{opacity:1;transform:scale(1.02);box-shadow:0 8px 20px rgba(180,75,52,.16)}
+/* 只听模式：仅显示当前正在朗读的段落大字 */
+.act-text.hidden-text{display:block}
+.act-text.hidden-text p{display:none}
+.act-text.hidden-text p.speaking{display:block;font-size:1.22em;line-height:2.05;letter-spacing:.04em;background:#fff8ea;border-left:4px solid var(--accent);padding:16px 20px;border-radius:16px;box-shadow:0 8px 22px rgba(44,38,32,.12);transform:none}
+.act-text.hidden-text:not(:has(p.speaking))::before{content:'只听模式：点「▶ 播放本幕」或段落「朗读」，这里只显示当前正在读的那一段。';display:block;font-size:.88em;color:var(--ink-mute);padding:12px 4px}
+@media(prefers-reduced-motion:reduce){.act-text p{transition:none}.act-text.spot-on p.speaking{transform:none}}
+/* 阅读友好模式：限行宽、加字距行距、暖底，照顾阅读障碍孩子防跳行 */
+body.read-mode .act-text p{font-size:1.05em;line-height:2.3;letter-spacing:.06em;word-spacing:.12em;max-width:34em;background:#fffbf0;padding:12px 18px}
+body.read-mode .act-text p.speaking{background:var(--accent-soft)}
+body.read-mode .act-text.hidden-text p.speaking{max-width:none;font-size:1.3em;line-height:2.15;background:#fff8ea;padding:18px 22px}
+body.read-mode .act-panel h3{font-size:1.14em;letter-spacing:.04em}
+body.read-mode .fq-q{font-size:1.12em;line-height:1.9;letter-spacing:.03em;max-width:30em}
+body.read-mode .fq-goal{font-size:.84em;line-height:1.9}
+body.read-mode .hint-box{font-size:.96em;line-height:2;letter-spacing:.03em}
+body.read-mode .hint-btn,body.read-mode .rate-btn{font-size:.88em;padding:8px 14px}
+body.read-mode .kn-detail .kd-row{font-size:.94em;line-height:1.95;letter-spacing:.02em}
+body.read-mode .ans-item .ai-a{font-size:.94em;line-height:1.95;letter-spacing:.02em}
+body.read-mode .script-line{font-size:.94em;line-height:1.9}
+body.read-mode .qtext,body.read-mode .qblock p{line-height:2.1;letter-spacing:.04em;font-size:1.02em}
+body.read-mode .dict-row{font-size:1.02em;line-height:2}
 .pod-sim-note{font-size:.74em;color:var(--ink-mute);margin-top:10px}
 
 /* 费曼闯关（孩子版：两级提示，无参考答案） */
@@ -596,6 +618,7 @@ footer b{color:var(--ink-soft)}
     <div class="brand-txt"><b>HISTORY HIGHWAY 3.0</b><span>George 历史知识高速公路 · 七年级中国历史</span></div></div>
   <div class="tools">
     <span class="fs-ctrl"><button class="tbtn" id="fontMinusBtn" title="缩小字号">A−</button><span class="fs-label" id="fontLabel">A</span><button class="tbtn" id="fontBtn" title="放大字号">A+</button></span>
+    <button class="tbtn" id="readBtn" title="阅读友好模式：加大行距字距、限制每行字数、暖色底">阅读友好</button>
     <button class="tbtn" id="focusBtn" title="专注模式">专注</button>
     <button class="tbtn" id="printBtn" title="打印">打印</button>
   </div>
@@ -852,7 +875,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
 <script>
 /*
 [INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与 PIN 哈希）、sessionStorage（家长解锁态）与浏览器 Audio/speechSynthesis 接口
-[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练 PIN 门槛、知识网络），以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
+[OUTPUT]: 挂载三空间渲染与事件逻辑（George 学习、家长陪练 PIN 门槛、知识网络），含播客段落聚光灯与只听模式（偏好键 hh3_spot_v1）；以 state.sample 同步三空间样板并写入本地进度键 hh3_state_v1
 [POS]: src/ 的前端交互主体，由 build_3.0.py 内嵌进产物，只渲染孩子空间允许可见的内容，知识节点状态按课次级ID跨样板共享
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -912,6 +935,20 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
   }
   function clearActHighlight() {
     document.querySelectorAll('.act-text p.speaking').forEach(function (x) { x.classList.remove('speaking'); });
+    document.querySelectorAll('.act-text.spot-on').forEach(function (x) { x.classList.remove('spot-on'); });
+  }
+  // 段落聚光灯：当前朗读段放大提亮并滚入视野，其余段淡化；偏好持久化，默认开启
+  var SPOT_LS = 'hh3_spot_v1';
+  function spotEnabled() {
+    try { return localStorage.getItem(SPOT_LS) !== '0'; } catch (e) { return true; }
+  }
+  function spotlightParagraph(p) {
+    if (!p) return;
+    var box = p.closest('.act-text');
+    if (!box) return;
+    if (spotEnabled()) box.classList.add('spot-on');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { p.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); } catch (e) {}
   }
   /** 播放音频ID；缺失时用 speechSynthesis 降级（不阻塞交互） */
   function playAudioId(id, opt) {
@@ -988,7 +1025,8 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
       '<button class="pod-btn" data-pod="pause">暂停</button>' +
       '<button class="pod-btn" data-pod="resume">继续</button>' +
       '<button class="pod-btn" data-pod="stop">停止</button>' +
-      '<button class="pod-btn" data-pod="toggletext">隐藏文字</button>' +
+      '<button class="pod-btn" data-pod="toggletext">只听模式</button>' +
+      '<button class="pod-btn" data-pod="spot">聚光灯：' + (spotEnabled() ? '开' : '关') + '</button>' +
       '<div class="pod-speed">语速' +
         '<button data-rate="0.75">慢</button>' +
         '<button data-rate="1" class="on">正常</button>' +
@@ -1014,9 +1052,16 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
         } else if (cmd === 'stop') {
           stopAudio(); root.querySelector('#podStatus').textContent = '已停止';
         } else if (cmd === 'toggletext') {
-          var t = root.querySelector('.act-text');
+          var t = root.querySelector('.act-panel.active .act-text') || root.querySelector('.act-text');
           var hidden = t.classList.toggle('hidden-text');
-          b.textContent = hidden ? '显示文字' : '隐藏文字';
+          b.textContent = hidden ? '显示文字' : '只听模式';
+        } else if (cmd === 'spot') {
+          var on = !spotEnabled();
+          try { localStorage.setItem(SPOT_LS, on ? '1' : '0'); } catch (e) {}
+          b.textContent = '聚光灯：' + (on ? '开' : '关');
+          root.querySelectorAll('.act-text').forEach(function (t) {
+            t.classList.toggle('spot-on', on && !!t.querySelector('p.speaking'));
+          });
         }
       });
     });
@@ -1047,10 +1092,15 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
         // 先启动播放（内部 stopAudio 会清高亮），再加高亮，避免被自身清除
         var kind = playAudioId(act.audioId + '_P' + pi, {
           fallbackText: text,
-          onEnd: function () { p.classList.remove('speaking'); }
+          onEnd: function () {
+            p.classList.remove('speaking');
+            var box = p.closest('.act-text');
+            if (box) box.classList.remove('spot-on');
+          }
         });
         root.querySelectorAll('.act-text p').forEach(function (x) { x.classList.remove('speaking'); });
         p.classList.add('speaking');
+        spotlightParagraph(p);
         root.querySelector('#podStatus').textContent = kind === 'real'
           ? '朗读段落 ' + (pi + 1)
           : '浏览器合成降级 · 段落 ' + (pi + 1);
@@ -1074,7 +1124,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
         // 先播放（内部 stopAudio 清高亮），再高亮当前段，避免被自身清除
         var kind = playAudioId(id, { fallbackText: act.paragraphs[pi] });
         paras.forEach(function (x) { x.classList.remove('speaking'); });
-        if (p) p.classList.add('speaking');
+        if (p) { p.classList.add('speaking'); spotlightParagraph(p); }
         if (player.audio) {
           player.audio.onended = function () {
             player.audio = null; player.id = null;
@@ -1590,6 +1640,16 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
   fontMinus.addEventListener('click',function(){if(fsIdx>0){fsIdx--;applyFont();}});
   fontPlus.addEventListener('click',function(){if(fsIdx<fsLevels.length-1){fsIdx++;applyFont();}});
   applyFont();
+  var readBtn=document.getElementById('readBtn'),readOn=false;
+  try{readOn=localStorage.getItem('hh3_read_mode_v1')==='1'}catch(e){}
+  function applyRead(){
+    document.body.classList.toggle('read-mode',readOn);
+    if(readBtn){readBtn.classList.toggle('on',readOn);readBtn.textContent=readOn?'阅读友好：开':'阅读友好'}
+  }
+  if(readBtn)readBtn.addEventListener('click',function(){
+    readOn=!readOn;try{localStorage.setItem('hh3_read_mode_v1',readOn?'1':'0')}catch(e){}applyRead();
+  });
+  applyRead();
   var focusOn=false;
   document.getElementById('focusBtn').addEventListener('click',function(){
     focusOn=!focusOn;document.body.classList.toggle('focus-mode',focusOn);this.classList.toggle('on',focusOn);

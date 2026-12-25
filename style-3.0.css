@@ -83,10 +83,32 @@
 .act-panel h3{color:var(--accent);font-size:1.05em;margin-bottom:10px}
 .act-text p{
   font-size:.98em;line-height:2;color:var(--ink);padding:8px 14px;border-radius:10px;margin:6px 0;
-  background:var(--card-2);border-left:3px solid transparent;transition:.2s;
+  background:var(--card-2);border-left:3px solid transparent;transition:opacity .35s,transform .35s,background .2s,border-color .2s;
 }
 .act-text p.speaking{background:var(--accent-soft);border-left-color:var(--accent)}
-.act-text.hidden-text{display:none}
+/* 段落聚光灯：播放时当前段放大提亮，其余段淡化，帮助专注 */
+.act-text.spot-on p{opacity:.3}
+.act-text.spot-on p.speaking{opacity:1;transform:scale(1.02);box-shadow:0 8px 20px rgba(180,75,52,.16)}
+/* 只听模式：仅显示当前正在朗读的段落大字 */
+.act-text.hidden-text{display:block}
+.act-text.hidden-text p{display:none}
+.act-text.hidden-text p.speaking{display:block;font-size:1.22em;line-height:2.05;letter-spacing:.04em;background:#fff8ea;border-left:4px solid var(--accent);padding:16px 20px;border-radius:16px;box-shadow:0 8px 22px rgba(44,38,32,.12);transform:none}
+.act-text.hidden-text:not(:has(p.speaking))::before{content:'只听模式：点「▶ 播放本幕」或段落「朗读」，这里只显示当前正在读的那一段。';display:block;font-size:.88em;color:var(--ink-mute);padding:12px 4px}
+@media(prefers-reduced-motion:reduce){.act-text p{transition:none}.act-text.spot-on p.speaking{transform:none}}
+/* 阅读友好模式：限行宽、加字距行距、暖底，照顾阅读障碍孩子防跳行 */
+body.read-mode .act-text p{font-size:1.05em;line-height:2.3;letter-spacing:.06em;word-spacing:.12em;max-width:34em;background:#fffbf0;padding:12px 18px}
+body.read-mode .act-text p.speaking{background:var(--accent-soft)}
+body.read-mode .act-text.hidden-text p.speaking{max-width:none;font-size:1.3em;line-height:2.15;background:#fff8ea;padding:18px 22px}
+body.read-mode .act-panel h3{font-size:1.14em;letter-spacing:.04em}
+body.read-mode .fq-q{font-size:1.12em;line-height:1.9;letter-spacing:.03em;max-width:30em}
+body.read-mode .fq-goal{font-size:.84em;line-height:1.9}
+body.read-mode .hint-box{font-size:.96em;line-height:2;letter-spacing:.03em}
+body.read-mode .hint-btn,body.read-mode .rate-btn{font-size:.88em;padding:8px 14px}
+body.read-mode .kn-detail .kd-row{font-size:.94em;line-height:1.95;letter-spacing:.02em}
+body.read-mode .ans-item .ai-a{font-size:.94em;line-height:1.95;letter-spacing:.02em}
+body.read-mode .script-line{font-size:.94em;line-height:1.9}
+body.read-mode .qtext,body.read-mode .qblock p{line-height:2.1;letter-spacing:.04em;font-size:1.02em}
+body.read-mode .dict-row{font-size:1.02em;line-height:2}
 .pod-sim-note{font-size:.74em;color:var(--ink-mute);margin-top:10px}
 
 /* 费曼闯关（孩子版：两级提示，无参考答案） */

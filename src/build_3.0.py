@@ -52,6 +52,7 @@ TOPBAR = '''<div class="topbar"><div class="topbar-in">
     <div class="brand-txt"><b>HISTORY HIGHWAY 3.0</b><span>George 历史知识高速公路 · 七年级中国历史</span></div></div>
   <div class="tools">
     <span class="fs-ctrl"><button class="tbtn" id="fontMinusBtn" title="缩小字号">A−</button><span class="fs-label" id="fontLabel">A</span><button class="tbtn" id="fontBtn" title="放大字号">A+</button></span>
+    <button class="tbtn" id="readBtn" title="阅读友好模式：加大行距字距、限制每行字数、暖色底">阅读友好</button>
     <button class="tbtn" id="focusBtn" title="专注模式">专注</button>
     <button class="tbtn" id="printBtn" title="打印">打印</button>
   </div>
@@ -140,6 +141,16 @@ TOOLS_JS = '''(function(){
   fontMinus.addEventListener('click',function(){if(fsIdx>0){fsIdx--;applyFont();}});
   fontPlus.addEventListener('click',function(){if(fsIdx<fsLevels.length-1){fsIdx++;applyFont();}});
   applyFont();
+  var readBtn=document.getElementById('readBtn'),readOn=false;
+  try{readOn=localStorage.getItem('hh3_read_mode_v1')==='1'}catch(e){}
+  function applyRead(){
+    document.body.classList.toggle('read-mode',readOn);
+    if(readBtn){readBtn.classList.toggle('on',readOn);readBtn.textContent=readOn?'阅读友好：开':'阅读友好'}
+  }
+  if(readBtn)readBtn.addEventListener('click',function(){
+    readOn=!readOn;try{localStorage.setItem('hh3_read_mode_v1',readOn?'1':'0')}catch(e){}applyRead();
+  });
+  applyRead();
   var focusOn=false;
   document.getElementById('focusBtn').addEventListener('click',function(){
     focusOn=!focusOn;document.body.classList.toggle('focus-mode',focusOn);this.classList.toggle('on',focusOn);
