@@ -8,6 +8,7 @@ directory:
   scripts/: harness 五道硬门禁 checker 与统一校验入口
   config/: shackles.config.js 阈值常量表与 code-smells.baseline.json 旧债基线
   backups/: 2.0 视觉基线工作副本与阶段性快照（门禁忽略，build_3.0.py 读取基线）
+  HISTORY_HIGHWAY_3.0_视觉资产包_首批/: 视觉资产源包（00 前缀为规范清单与通用目录，01—08 目录与同级提示词 md 按顺序一一对应样板 A—H，每样板目录内含 README_素材放置说明.txt）
 config:
   package.json: type=module，声明 check / baseline / build / test 脚本
   config/shackles.config.js: 门禁目录 src/tests/assets/data/config/scripts，源码后缀 .py/.js/.mjs，单文件上限 800 行

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
-# [OUTPUT]: 执行目录包样板 A—H 全开放下的三空间隔离、外置音频真实解码加载与 2.0/20课节点回归断言，退出码 0 表示全过，1 表示失败
+# [OUTPUT]: 执行资产清单目录对应静态断言（样板目录编号与字母顺序对应、READY 与文件存在一致）与目录包样板 A—H 全开放下的三空间隔离、外置音频真实解码加载与二十课节点回归断言，退出码零表示全过，一表示失败
 # [POS]: tests/ 的全量回归测试，供目录包主交付的全样板回归、外置音频真实可达与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
@@ -50,6 +50,26 @@ def wait_ready(expr, timeout=15.0):
 def check(name, cond, detail=''):
     results.append((name, bool(cond), detail))
     print(('PASS' if cond else 'FAIL'), '|', name, ('| '+str(detail)) if detail else '')
+
+# 资产清单与样板目录一一对应（编号与 A—H 字母顺序一致）：目录命名、目录与提示词/README 存在、READY 与目标文件真实存在一致
+_manifest = json.load(open('assets/asset-manifest.json', encoding='utf-8'))
+_order = 'ABCDEFGH'
+_bad_dir, _bad_path, _bad_file, _bad_doc = [], [], [], []
+for _a in _manifest['assets']:
+    _prefix = '%02d_样板%s_' % (_order.index(_a['sample']) + 1, _a['sample'])
+    _dir = os.path.join(_manifest['asset_root'], _a['directory'])
+    if not _a['directory'].startswith(_prefix) or not os.path.isdir(_dir):
+        _bad_dir.append(_a['asset_id'] + ':' + _a['directory'])
+    if _a['relative_path'] != _manifest['asset_root'] + '/' + _a['directory'] + '/' + _a['target_filename']:
+        _bad_path.append(_a['asset_id'])
+    if (_a['status'] == 'READY') != os.path.isfile(os.path.join(_dir, _a['target_filename'])):
+        _bad_file.append(_a['asset_id'] + ':' + _a['status'])
+    if not os.path.isfile(_dir + '_图片生成提示词.md') or not os.path.isfile(os.path.join(_dir, 'README_素材放置说明.txt')):
+        _bad_doc.append(_a['asset_id'])
+check('资产清单目录编号与样板字母一一对应且目录存在', not _bad_dir, _bad_dir)
+check('资产清单 relative_path 由根目录/目录/目标文件名拼成', not _bad_path, _bad_path)
+check('资产清单 READY 与目标文件真实存在一致', not _bad_file, _bad_file)
+check('资产清单每个样板目录有提示词文件与README', not _bad_doc, _bad_doc)
 
 time.sleep(1.0)
 ev("localStorage.clear();sessionStorage.clear()"); cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")

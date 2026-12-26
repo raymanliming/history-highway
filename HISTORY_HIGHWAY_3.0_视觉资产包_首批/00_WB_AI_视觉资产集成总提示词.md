@@ -13,7 +13,7 @@
 8. 保持移动端可读，图片使用合适的 `object-fit`，不得拉伸变形。
 
 ## 二、素材调用规则
-- 先读取 `ASSET_MANIFEST.md`。
+- 先读取 `00_ASSET_MANIFEST.md`。
 - 根据 `asset_id` 对应课程、章节和用途。
 - 优先采用 WebP；若项目构建链不支持，则使用 PNG/JPG。
 - 使用有意义的 alt 文本，不写“图片1”“图片2”。
