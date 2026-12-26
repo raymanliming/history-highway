@@ -10,6 +10,7 @@ directory:
   backups/: 2.0 视觉基线工作副本与阶段性快照（门禁忽略，build_3.0.py 读取基线）
   HISTORY_HIGHWAY_3.0_视觉资产包_首批/: 视觉资产源包（00 前缀为规范清单与通用目录，01—08 目录与同级提示词 md 按顺序一一对应样板 A—H，每样板目录内含 README_素材放置说明.txt）
   .github/workflows/: CI 工作流，gate.yml 跑 npm run check，pages.yml 构建目录包并发布到 GitHub Pages
+  远程与线上: origin 为 https://github.com/raymanliming/history-highway.git（公开仓库），GitHub Pages 线上地址 https://raymanliming.github.io/history-highway/
 config:
   package.json: type=module，声明 check / baseline / build / test / pack 脚本（pack 调用 scripts/pack_home.py 出项目备份包并拷到 F 盘）
   config/shackles.config.js: 门禁目录 src/tests/assets/data/config/scripts，源码后缀 .py/.js/.mjs，单文件上限 800 行
