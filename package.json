@@ -7,6 +7,7 @@
     "check": "node scripts/check-all.js",
     "baseline": "node scripts/write-baseline.js",
     "build": "python src/build_3.0.py",
+    "pack": "python scripts/pack_home.py",
     "test": "python tests/test_browser.py HISTORY_HIGHWAY_3.0.html A"
   }
 }

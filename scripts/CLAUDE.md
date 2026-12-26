@@ -11,4 +11,5 @@ members:
   report.js: 统一输出通道，替代散落日志，定义退出码
   scan.js: 文件系统适配层，递归遍历目录并按 sourceExtensions 与 ignoredDirs 过滤
   write-baseline.js: 旧债基线生成器，把当前风格违规按行级指纹写入 config/code-smells.baseline.json
+  pack_home.py: 跨机搬运打包脚本，刷新资产包文档 zip 后生成项目完整备份（含 .git 与大 HTML）与不含 git 的轻量备份，并拷贝到 --dest（默认 F 盘根目录），--date 指定包名日期，--no-copy 只打包
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

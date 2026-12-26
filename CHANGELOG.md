@@ -172,3 +172,8 @@
 - `assets/asset-manifest.json` 同步更新 D/E/F/G 的 `directory` 与 `relative_path`；修正 C01—C05 `target_filename` 与提示词「建议文件名」为实际被读取的 `.webp`（原 `.jpeg` 不一致导致字段指向未加载文件）。
 - 文档同步：`00_ASSET_MANIFEST.md` 重写为 40 条完整清单镜像并标注目录对应关系；8 个样板目录均含列明目标文件名的 `README_素材放置说明.txt`；D/E/F/G 提示词补原图命名行；C/D/E/F/G 提示词、WB 指令/总提示词、08/09/10/12 内容包中的旧目录路径与旧公司 `E:\01_Projects` 绝对路径全部改为本项目相对新路径（未跟踪的 `11_带回家_...md` 未改动）。
 - 测试加固：`test_full.py` 新增 4 条静态断言（目录编号与样板字母顺序对应且目录存在、`relative_path` 拼接一致、`READY` 与目标文件存在一致、每样板有提示词与 README）；全量 206/206、单文件 58/58、五道门禁全 PASS。
+
+## 2026-12-26 · 备份包命名去「带回家」+ 打包脚本入库（D1/D2）
+- 备份包改名以免误认是公司带回家的旧包：`HISTORY_HIGHWAY_项目完整备份_<日期>.zip`（含 .git 与大 HTML）与 `HISTORY_HIGHWAY_项目轻量备份_不含git_<日期>.zip`（不含 .git 与大 HTML）；F 盘 20261226 两份已同步改名。
+- 新增 `scripts/pack_home.py` 与 `npm run pack`：刷新根目录资产包文档 zip → 生成完整/轻量备份 → 拷贝到 `--dest`（默认 F 盘根目录），`--date` 指定日期，`--no-copy` 只打包；排除规则与既有手工包一致（不带 11 号 md、不带旧备份 zip、轻量包去 .git/.github 与大 HTML）。
+- 验证：`python scripts/pack_home.py` 完整备份 1759 项、轻量备份 825 项，拷到 F 盘大小一致；五道门禁全 PASS。
