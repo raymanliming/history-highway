@@ -95,7 +95,7 @@ ev(f"document.getElementById('gatePin').value='{TEST_PIN}';document.getElementBy
 check('正确密码重新解锁', ev("getComputedStyle(document.getElementById('gateContent')).display") != 'none')
 ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
 
-check('三空间入口', ev("document.querySelectorAll('.spacebtn').length") == 3)
+check('三空间入口与使用说明入口', ev("document.querySelectorAll('.spacebtn').length") == int('4') and ev("!!document.querySelector('.spacebtn[data-space=\"guide\"]')"))
 check('默认George空间', ev("document.getElementById('space-george').classList.contains('active')"))
 
 for S in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']:
@@ -354,6 +354,9 @@ check('手机家长PIN输入框不超出屏宽', ev("(function(){var i=document.
 ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
 time.sleep(float('0.3'))
 check('手机知识网络无横向溢出', ev("document.documentElement.scrollWidth <= window.innerWidth") and ev("document.querySelectorAll('#networkSample .kn-node').length") > 0)
+ev("document.querySelector('.spacebtn[data-space=\"guide\"]').click()")
+time.sleep(float('0.3'))
+check('手机使用说明栏目可打开且无横向溢出', ev("document.getElementById('space-guide').classList.contains('active')") and '孩子怎么用' in ev("document.getElementById('space-guide').innerText") and '家长怎么用' in ev("document.getElementById('space-guide').innerText") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
 ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
 ev("window.scrollTo(0,0)")
 ev("var n=Date.now(); window.HH3.rest.tick(n); window.HH3.rest.tick(n + window.HH3.rest.LIMIT_MS + 1000)")

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 backups 下的基线视觉工作副本、根目录样式表、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器、assets/pwa/ 图标源
-# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频；目录包另含 manifest 图标声明、icons/ 图标与 sw.js 预缓存清单
+# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频；目录包另含 manifest 图标声明、icons/ 图标与 sw.js 预缓存清单；页面含三空间与使用说明栏目
 # [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物；按 APP_FILES 顺序拼接六个 app-*.js 模块
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """组装 HISTORY HIGHWAY 3.0：目录包 + PWA 为主交付，--single 生成单文件备份。"""
@@ -49,6 +49,7 @@ SPACENAV = '''<div class="spacenav"><div class="spacenav-in">
   <button class="spacebtn active" data-space="george"><span class="snum">1</span>George 学习空间</button>
   <button class="spacebtn" data-space="parent"><span class="snum">2</span>家长陪练空间</button>
   <button class="spacebtn" data-space="network"><span class="snum">3</span>知识网络空间</button>
+  <button class="spacebtn" data-space="guide"><span class="snum">四</span>使用说明</button>
   <span class="spacenav-hint">先听懂 → 再讲清 → 再连接 → 最后写出来</span>
 </div></div>'''
 
@@ -131,6 +132,46 @@ NETWORK = '''<section class="space" id="space-network"><div class="wrap"><div cl
   </div>
   <div class="card span-6"><div class="kicker"><span class="dot"></span>20课进度追踪（2.0 保留）</div><h2>点击标记「已通车」</h2><div class="prog-grid" id="progGrid"></div>
     <div class="note" id="progSummary"></div></div>
+</div></div></section>'''
+
+GUIDE = '''<section class="space" id="space-guide"><div class="wrap"><div class="bento">
+  <div class="card span-12"><div class="kicker"><span class="dot"></span>使用说明 · 设计思路</div>
+    <h2>为什么把这个网站做成「三空间 + 一条学习链」</h2>
+    <p>历史不是一串要背下来的年份，而是一连串「为什么」。本应用围绕七年级中国历史，把同一课内容拆成孩子独立学习、家长陪练、知识连接三个入口，让孩子先听懂故事，再自己讲出来，最后把因果连成网络。</p>
+    <div class="guide-chain"><span>听懂故事</span><i>→</i><span>自己讲清</span><i>→</i><span>连接因果</span><i>→</i><span>写下要点</span></div>
+    <div class="guide-grid">
+      <div class="guide-box"><h3>一、听读优先，降低文字负担</h3>
+        <p>每课故事真人级神经语音朗读，默认不自动播放，孩子戴上耳机按自己的节奏点「播放本幕」。阅读友好模式加大行距字距、限制每行字数；阅读尺把当前行高亮；单步闯关一次只出现一段，听完再走下一步；生僻字和历史专名带拼音注音，点一下就能听读音。</p></div>
+      <div class="guide-box"><h3>二、先理解，再表达，不直接给答案</h3>
+        <p>George 空间只呈现故事、实验和两级提示，绝不显示参考答案。费曼问题让孩子用自己的话讲；卡住才逐级看提示。自评只作学习记录，是否真正掌握由家长按口头解释评定。</p></div>
+      <div class="guide-box"><h3>三、三空间共用同一课，边界清楚</h3>
+        <p>顶部切换空间后，当前样板自动同步。家长空间设 PIN 密码，防孩子误看答案，完整讲稿、逐分钟脚本与参考答案只在这里出现；知识网络空间展示课次因果链与掌握状态，点击节点查看时间、人物、事件与前后连接。</p></div>
+      <div class="guide-box"><h3>四、离线优先，内容可追溯</h3>
+        <p>网站是静态离线包：音频、内容数据与页面都在本地，断网也能打开。语音为真实神经语音，缺失时才降级到浏览器朗读；未生成的插图保持中性提示，不用占位图冒充史料。所有内容与复习资料独立编写，不照搬教材原文或老师复习卷。</p></div>
+    </div>
+  </div>
+  <div class="card span-6"><div class="kicker"><span class="dot"></span>孩子怎么用 · George 学习空间</div>
+    <h2>每天十五到二十分钟，按这五步走</h2>
+    <ol class="guide-steps">
+      <li><b>选样板</b>：在「今日探索」点今天要走的一条历史公路，上次没学完可点「继续上次学习」回到原位。</li>
+      <li><b>听故事</b>：点「播放本幕」，用「阅读尺」跟住当前行，专注力弱可开「单步闯关」，一次只听一段；累了可换「只听模式」。</li>
+      <li><b>做实验</b>：看完「国家管理设计师」这类情境题，先自己说选择，再看两级提示。</li>
+      <li><b>自己讲</b>：对着费曼问题用自己的话讲一遍，不会的词点拼音听读音，再点「我会了 / 还需再练」记录。</li>
+      <li><b>看连接</b>：到知识网络空间点本课节点，说清「前因是什么、后果是什么」，请家长评定掌握状态。</li>
+    </ol>
+    <p class="guide-tip">连续学习满二十分钟，屏幕下方会提醒休息五分钟；切走标签页的时间不计入学习时长。</p>
+  </div>
+  <div class="card span-6"><div class="kicker"><span class="dot"></span>家长怎么用 · 陪练空间与知识网络</div>
+    <h2>先设 PIN，再按脚本陪练</h2>
+    <ol class="guide-steps">
+      <li><b>首次设密码</b>：进入「家长陪练空间」设四到八位数字 PIN。密码以哈希存在本机浏览器，不上传服务器；解锁状态关掉标签页即失效。</li>
+      <li><b>按脚本陪练</b>：选择同一样板，查看完整播客讲稿、逐分钟陪练脚本与参考答案，点「朗读」听标准表达，用观察表记录孩子表现。</li>
+      <li><b>守住三条红线</b>：不中途打断纠正错别字，先听完再统一做术语转译；不直接布置背诵或整张思维导图；材料题日常只练列提纲。</li>
+      <li><b>评定掌握</b>：在「知识网络空间」点节点，依据孩子能否口头解释、独立建立连接，选「未接触 / 已接触 / 能识别 / 能口头解释 / 能独立建立连接」。浏览页面或点按钮不会自动升级。</li>
+      <li><b>手机与离线</b>：手机浏览器打开网站后可「添加到主屏幕」当 App 用；首次加载后断网也能打开页面。忘记 PIN 可在浏览器控制台清除本机记录重设。</li>
+    </ol>
+    <p class="guide-tip">PIN 只防孩子误看答案，不构成服务器级安全认证；答案不在 George 空间渲染。</p>
+  </div>
 </div></div></section>'''
 
 TOOLS_JS = '''(function(){
@@ -331,7 +372,7 @@ def html_doc(single, manifest_copy, audio_json, content_tags):
 ''' + icon_tags + ('' if single else '<link rel="manifest" href="./manifest.webmanifest">\n') + '''<title>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</title>
 <style>''' + css + '''
 </style></head><body>
-''' + SPACENAV + '\n' + TOPBAR + '\n' + GEORGE + '\n' + PARENT + '\n' + NETWORK + '\n' + FOOTER + '''
+''' + SPACENAV + '\n' + TOPBAR + '\n' + GEORGE + '\n' + PARENT + '\n' + NETWORK + '\n' + GUIDE + '\n' + FOOTER + '''
 <script>
 window.HH_ASSET_MANIFEST = ''' + manifest_copy + ''';
 ''' + asset_manager + '''

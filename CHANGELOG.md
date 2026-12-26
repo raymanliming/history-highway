@@ -183,3 +183,8 @@
 - **PWA 图标**：`assets/pwa/` 新增 `icon-192.png`、`icon-512.png`、`icon-maskable-512.png`（暖赭底 + 奶油公路 + 金色太阳 + HH 字标，PIL 生成）；`build_3.0.py` 复制到目录包 `icons/`，`manifest.webmanifest` 声明 any 与 maskable 图标，页面头部加 `theme-color`、`rel="icon"`、`apple-touch-icon`；`sw.js` 缓存版本升为 `hh3-v3` 并预缓存三枚图标。
 - **GitHub Pages 工作流**：新增 `.github/workflows/pages.yml`，push main 或手动触发时 setup-python 3.12 → `python src/build_3.0.py` → `upload-pages-artifact` 发布 `HISTORY_HIGHWAY_3.0/` → `deploy-pages`；仓库尚未关联远程，待选定 GitHub 账号后推送并在 Settings → Pages 选择 GitHub Actions 即可上线。
 - 测试加固：`test_full.py` 新增 14 条断言（manifest 图标声明与 PNG 尺寸一致、页面图标与主题色声明、sw.js 预缓存图标、手机视口无横向溢出、顶栏高度、工具按钮单行与触控高度、播放条与单步闯关触控高度、家长 PIN 输入框、知识网络溢出、休息提醒浮层不出屏）；全量 220/220、单文件 58/58、五道门禁全 PASS。
+
+## 2026-12-26 · 网站「使用说明」栏目
+- **栏目内容**：顶栏新增「使用说明」（data-space="guide"）静态栏目，含三大板块：开发设计思路（听懂故事→自己讲清→连接因果→写下要点的学习链，听读优先、先理解不直给答案、三空间边界、离线可追溯）、孩子使用五步（选样板、听故事、做实验、自己讲、看连接 + 二十分钟休息提醒说明）、家长使用五步（首次设四到八位 PIN、按脚本陪练、守住三条红线、五级掌握评定、手机添加到主屏幕与离线与 PIN 边界说明）。
+- **样式与切换**：`style-3.0.css` 新增 `.guide-*` 卡片、链条与提示样式及手机单列适配；`app-3.0.js` 的 `switchSpace` 对 `guide` 仅切换显示不重渲染。
+- 测试加固：`test_browser.py` 与 `test_full.py` 共新增 4 条断言（入口数量、栏目激活含三板块、零参考答案、切回 George、手机端无横向溢出）；全量 221/221、单文件 61/61。

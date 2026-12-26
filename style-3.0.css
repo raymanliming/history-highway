@@ -289,6 +289,19 @@ body.read-mode .step-text p{font-size:1.2em}
 .rest-btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
 @media(prefers-reduced-motion:reduce){.rest-banner{transition:none}}
 
+/* 使用说明栏目：设计思路、孩子步骤与家长陪练步骤 */
+.guide-chain{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 20px}
+.guide-chain span{background:var(--accent-soft);color:var(--accent);border:1px solid rgba(180,75,52,.25);border-radius:10px;padding:8px 14px;font-weight:800;font-size:.92em}
+.guide-chain i{font-style:normal;color:var(--accent);font-weight:800}
+.guide-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.guide-box{background:var(--card-2);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.guide-box h3{font-size:1em;font-weight:800;margin:0 0 8px;color:var(--accent)}
+.guide-box p{font-size:.9em;line-height:1.85}
+.guide-steps{margin:10px 0;padding-left:22px;font-size:.92em;line-height:1.9;color:var(--ink-soft)}
+.guide-steps li{margin-bottom:10px}
+.guide-steps b{color:var(--ink)}
+.guide-tip{background:var(--r3-bg);border:1px solid #f0e0b8;border-radius:10px;padding:10px 14px;font-size:.84em;color:#8a6215;line-height:1.7}
+
 /* 手机竖屏（≤640px）：压缩吸顶顶栏、收窄页边距、放大触控目标、窄列竖排 */
 @media(max-width:640px){
   .topbar-in{padding:8px 12px;gap:6px 10px}
@@ -348,4 +361,8 @@ body.read-mode .step-text p{font-size:1.2em}
   .answer-tpl{padding:12px 12px;font-size:.86em}
   .ans-item{padding:12px 12px}
   .qblock{padding:14px 12px}
+  .guide-grid{grid-template-columns:1fr}
+  .guide-box{padding:14px 12px}
+  .guide-chain{gap:6px}
+  .guide-chain span{padding:7px 10px;font-size:.86em}
 }

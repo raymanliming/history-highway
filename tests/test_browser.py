@@ -66,7 +66,7 @@ ev("localStorage.clear();sessionStorage.clear()")
 cmd('Page.reload')
 wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
 # 1. 三空间存在与默认激活
-check('三空间入口存在', ev("document.querySelectorAll('.spacebtn').length") == 3)
+check('三空间入口与使用说明入口存在', ev("document.querySelectorAll('.spacebtn').length") == int('4') and ev("!!document.querySelector('.spacebtn[data-space=\"guide\"]')"))
 check('默认George空间激活', ev("document.getElementById('space-george').classList.contains('active')"))
 
 # 2. George空间不含参考答案 / 家长讲稿 / 答案性提示
@@ -125,6 +125,14 @@ ev("document.querySelector('#networkSample .kn-node[data-node=\"K_L06\"]').click
 check('节点详情显示商鞅变法', '商鞅' in ev("document.getElementById('knDetail').innerText"))
 ev("document.querySelector('#knDetail [data-m=\"3\"]').click()")
 check('掌握状态写入进度', ev("JSON.parse(localStorage.getItem('hh3_state_v1')).kn_K_L06") == 3)
+
+# 使用说明栏目：设计思路、孩子步骤、家长步骤静态展示，不泄漏参考答案
+ev("document.querySelector('.spacebtn[data-space=\"guide\"]').click()")
+g_txt = ev("document.getElementById('space-guide').innerText")
+check('使用说明栏目激活并含三板块', ev("document.getElementById('space-guide').classList.contains('active')") and '为什么把这个网站做成' in g_txt and '孩子怎么用' in g_txt and '家长怎么用' in g_txt)
+check('使用说明不含参考答案', all(a not in g_txt for a in ansA))
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+check('从使用说明切回George空间', ev("document.getElementById('space-george').classList.contains('active')") and not ev("document.getElementById('space-guide').classList.contains('active')"))
 
 # 8. 进度刷新持久化
 cmd('Page.reload')

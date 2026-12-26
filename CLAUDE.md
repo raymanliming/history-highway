@@ -1,4 +1,4 @@
-project: history-highway - 七年级中国历史三空间离线学习应用（George 学习 / 家长陪练 / 知识网络），主交付为目录包 PWA，单文件 HTML 为备份产物
+project: history-highway - 七年级中国历史三空间离线学习应用（George 学习 / 家长陪练 / 知识网络，另设静态「使用说明」栏目），主交付为目录包 PWA，单文件 HTML 为备份产物
 stack: Python 3.12 + Vanilla JS (IIFE) + HTML/CSS + Chrome CDP 测试 + Node 22 门禁 + edge-tts 神经语音
 directory:
   src/: 构建组装脚本 build_3.0.py 与六个前端模块 app-*.js（核心、家长 PIN、George、家长、知识网络、启动）
