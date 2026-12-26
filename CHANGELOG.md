@@ -177,3 +177,9 @@
 - 备份包改名以免误认是公司带回家的旧包：`HISTORY_HIGHWAY_项目完整备份_<日期>.zip`（含 .git 与大 HTML）与 `HISTORY_HIGHWAY_项目轻量备份_不含git_<日期>.zip`（不含 .git 与大 HTML）；F 盘 20261226 两份已同步改名。
 - 新增 `scripts/pack_home.py` 与 `npm run pack`：刷新根目录资产包文档 zip → 生成完整/轻量备份 → 拷贝到 `--dest`（默认 F 盘根目录），`--date` 指定日期，`--no-copy` 只打包；排除规则与既有手工包一致（不带 11 号 md、不带旧备份 zip、轻量包去 .git/.github 与大 HTML）。
 - 验证：`python scripts/pack_home.py` 完整备份 1759 项、轻量备份 825 项，拷到 F 盘大小一致；五道门禁全 PASS。
+
+## 2026-12-26 · 手机适配 + PWA 图标 + Pages 部署工作流（D1/D2）
+- **手机端样式**：`style-3.0.css` 追加 `@media(max-width:640px)` 断点：吸顶顶栏从约 145px 压缩到 95px（隐藏副标题、工具按钮单行五键铺满、触控高度 ≥38px）；页边距收窄为 12px；样板选择卡整行全宽；播放条按钮、单步闯关、提示/自评、休息提醒按钮触控高度 40–44px；家长 PIN 输入框整行宽、字号 16px 防 iOS 缩放；逐分钟脚本时间与正文竖排；知识网络节点与详情卡片自适应宽度；休息提醒浮层贴底左右 12px。
+- **PWA 图标**：`assets/pwa/` 新增 `icon-192.png`、`icon-512.png`、`icon-maskable-512.png`（暖赭底 + 奶油公路 + 金色太阳 + HH 字标，PIL 生成）；`build_3.0.py` 复制到目录包 `icons/`，`manifest.webmanifest` 声明 any 与 maskable 图标，页面头部加 `theme-color`、`rel="icon"`、`apple-touch-icon`；`sw.js` 缓存版本升为 `hh3-v3` 并预缓存三枚图标。
+- **GitHub Pages 工作流**：新增 `.github/workflows/pages.yml`，push main 或手动触发时 setup-python 3.12 → `python src/build_3.0.py` → `upload-pages-artifact` 发布 `HISTORY_HIGHWAY_3.0/` → `deploy-pages`；仓库尚未关联远程，待选定 GitHub 账号后推送并在 Settings → Pages 选择 GitHub Actions 即可上线。
+- 测试加固：`test_full.py` 新增 14 条断言（manifest 图标声明与 PNG 尺寸一致、页面图标与主题色声明、sw.js 预缓存图标、手机视口无横向溢出、顶栏高度、工具按钮单行与触控高度、播放条与单步闯关触控高度、家长 PIN 输入框、知识网络溢出、休息提醒浮层不出屏）；全量 220/220、单文件 58/58、五道门禁全 PASS。

@@ -4,11 +4,12 @@ directory:
   src/: 构建组装脚本 build_3.0.py 与六个前端模块 app-*.js（核心、家长 PIN、George、家长、知识网络、启动）
   tests/: 基于 Chrome CDP 的浏览器交互与回归测试（test_browser.py 单样板、test_full.py 全量回归）
   data/: 内容源 content.js、注册表与节点表 registry.js、注音表 pinyin-map.json、音频映射 audio-map.json、音频生成器 gen_audio.py 与 mp3 音频
-  assets/: 视觉资产清单 asset-manifest.json、运行时 asset-manager.js
+  assets/: 视觉资产清单 asset-manifest.json、运行时 asset-manager.js、PWA 图标源 pwa/（192 与 512 及 maskable 三枚 PNG）
   scripts/: harness 五道硬门禁 checker 与统一校验入口
   config/: shackles.config.js 阈值常量表与 code-smells.baseline.json 旧债基线
   backups/: 2.0 视觉基线工作副本与阶段性快照（门禁忽略，build_3.0.py 读取基线）
   HISTORY_HIGHWAY_3.0_视觉资产包_首批/: 视觉资产源包（00 前缀为规范清单与通用目录，01—08 目录与同级提示词 md 按顺序一一对应样板 A—H，每样板目录内含 README_素材放置说明.txt）
+  .github/workflows/: CI 工作流，gate.yml 跑 npm run check，pages.yml 构建目录包并发布到 GitHub Pages
 config:
   package.json: type=module，声明 check / baseline / build / test / pack 脚本（pack 调用 scripts/pack_home.py 出项目备份包并拷到 F 盘）
   config/shackles.config.js: 门禁目录 src/tests/assets/data/config/scripts，源码后缀 .py/.js/.mjs，单文件上限 800 行

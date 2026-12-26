@@ -303,6 +303,65 @@ check('家长与网络选择卡启用浅色主题', ev("['parentPick','networkPi
 time.sleep(1)
 check('浅色主题未选中样板非白字', ev("['parentPick','networkPick'].every(function(id){return getComputedStyle(document.querySelector('#'+id+' .pick:not(.active)')).color!=='rgb(255, 255, 255)'})"))
 
+# PWA 图标与清单：manifest 声明图标、图标文件真实存在且尺寸与声明一致、页面声明 manifest 与图标、sw.js 预缓存图标
+_pkg = 'HISTORY_HIGHWAY_3.0'
+_DIM = len('WWWW')
+_wm = json.load(open(_pkg + '/manifest.webmanifest', encoding='utf-8'))
+_icons = _wm.get('icons') or []
+check('manifest 声明 any 与 maskable 图标', any(i['purpose'] == 'any' for i in _icons) and any(i['purpose'] == 'maskable' for i in _icons), len(_icons))
+_bad_icon = []
+for _i in _icons:
+    _p = os.path.join(_pkg, _i['src'].lstrip('./'))
+    if not os.path.isfile(_p) or not os.path.isfile(os.path.join('assets/pwa', os.path.basename(_p))):
+        _bad_icon.append(_i['src'])
+        continue
+    with open(_p, 'rb') as _f:
+        _head = _f.read()
+    _at = _head.find(b'IHDR') + _DIM
+    _w = int.from_bytes(_head[_at:_at + _DIM], 'big')
+    _h = int.from_bytes(_head[_at + _DIM:_at + _DIM + _DIM], 'big')
+    if '%dx%d' % (_w, _h) != _i['sizes'] or not _head.startswith(b'\x89PNG'):
+        _bad_icon.append(_i['src'] + ':' + '%dx%d' % (_w, _h))
+check('manifest 图标文件存在且 PNG 尺寸与声明一致', len(_icons) > 0 and not _bad_icon, _bad_icon)
+_idx = open(_pkg + '/index.html', encoding='utf-8').read()
+check('index.html 声明 manifest、图标与主题色', 'rel="manifest"' in _idx and 'rel="icon"' in _idx and 'rel="apple-touch-icon"' in _idx and 'name="theme-color"' in _idx)
+_sw = open(_pkg + '/sw.js', encoding='utf-8').read()
+check('sw.js 预缓存全部图标', all(('./icons/' + os.path.basename(i['src'])) in _sw for i in _icons))
+
+# 手机竖屏适配（常见手机宽度模拟）：无横向溢出、顶栏压缩为单行工具条、触控目标达标、休息提醒不出屏
+MOBILE_W = int('390')
+MOBILE_H = int('844')
+cmd('Emulation.setDeviceMetricsOverride', {'width': MOBILE_W, 'height': MOBILE_H, 'deviceScaleFactor': 1, 'mobile': True})
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+time.sleep(float('0.6'))
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+check('手机视口宽度生效', ev("window.innerWidth") == MOBILE_W, ev("window.innerWidth"))
+check('手机George空间无横向溢出', ev("document.documentElement.scrollWidth <= window.innerWidth"))
+check('手机顶栏高度不超过100px', ev("document.querySelector('.topbar').getBoundingClientRect().height") <= int('100'), ev("document.querySelector('.topbar').getBoundingClientRect().height"))
+check('手机顶栏工具按钮单行且触控高度达标', ev("(function(){var t=document.querySelectorAll('.tools .tbtn');var y=t[0].getBoundingClientRect().top;return t.length>=5&&[].every.call(t,function(b){var r=b.getBoundingClientRect();return Math.abs(r.top-y)<2&&r.right<=window.innerWidth&&r.height>=36})})()"))
+check('手机播放控制按钮触控高度达标', ev("(function(){var v=[].filter.call(document.querySelectorAll('#georgeSample .pod-btn'),function(b){return b.getBoundingClientRect().height>0});return v.length>=5&&v.every(function(b){return b.getBoundingClientRect().height>=40})})()"))
+check('手机样板选择卡占满行宽', ev("(function(){var p=document.querySelector('#georgePick .pick');return p.getBoundingClientRect().width >= window.innerWidth - 60})()"))
+ev("document.querySelector('#georgeSample .act-tab[data-act=\"1\"]').click()")
+ev("document.querySelector('#georgeSample .act-tab[data-act=\"0\"]').click()")
+ev("document.querySelector('#georgeSample [data-pod=\"step\"]').click()")
+check('手机单步闯关按钮触控高度达标且无溢出', ev("[].every.call(document.querySelectorAll('#stepPanel .step-btn'),function(b){return b.getBoundingClientRect().height>=42})") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
+ev("document.querySelector('#stepPanel [data-step=\"exit\"]').click()")
+ev("document.querySelector('.spacebtn[data-space=\"parent\"]').click()")
+time.sleep(float('0.3'))
+ev("var l=document.getElementById('gateLock'); if(l && l.offsetParent) l.click()")
+time.sleep(float('0.3'))
+check('手机家长PIN输入框不超出屏宽', ev("(function(){var i=document.getElementById('gatePin');var r=i.getBoundingClientRect();return r.left>=0&&r.right<=window.innerWidth&&r.height>=42})()") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+time.sleep(float('0.3'))
+check('手机知识网络无横向溢出', ev("document.documentElement.scrollWidth <= window.innerWidth") and ev("document.querySelectorAll('#networkSample .kn-node').length") > 0)
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+ev("window.scrollTo(0,0)")
+ev("var n=Date.now(); window.HH3.rest.tick(n); window.HH3.rest.tick(n + window.HH3.rest.LIMIT_MS + 1000)")
+time.sleep(float('0.5'))
+check('手机休息提醒浮层不出屏且按钮可点', ev("document.getElementById('restBanner').classList.contains('show')") and ev("(function(){var r=document.getElementById('restBanner').getBoundingClientRect();return r.left>=0&&r.right<=window.innerWidth&&r.bottom<=window.innerHeight&&[].every.call(document.querySelectorAll('#restBanner .rest-btn'),function(b){return b.getBoundingClientRect().height>=42})})()"))
+ev("document.querySelector('#restBanner [data-rest=\"later\"]').click()")
+cmd('Emulation.clearDeviceMetricsOverride')
+
 ws.close(); proc.terminate()
 try: proc.wait(timeout=5)
 except Exception: proc.kill()

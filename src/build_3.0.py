@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-# [INPUT]: 依赖 backups 下的 2.0 视觉工作副本、style-3.0.css、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器
-# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频
+# [INPUT]: 依赖 backups 下的基线视觉工作副本、根目录样式表、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器、assets/pwa/ 图标源
+# [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频；目录包另含 manifest 图标声明、icons/ 图标与 sw.js 预缓存清单
 # [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物；按 APP_FILES 顺序拼接六个 app-*.js 模块
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """组装 HISTORY HIGHWAY 3.0：目录包 + PWA 为主交付，--single 生成单文件备份。"""
@@ -11,6 +11,8 @@ OUT_DIR = 'HISTORY_HIGHWAY_3.0'
 OUT_SINGLE = 'HISTORY_HIGHWAY_3.0.html'
 STAGE = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 ASSET_ROOT = 'HISTORY_HIGHWAY_3.0_视觉资产包_首批'
+PWA_ICON_DIR = 'assets/pwa'
+PWA_ICONS = ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png']
 
 base = open(BASE, encoding='utf-8').read()
 style_start = base.find('<style>')
@@ -198,14 +200,19 @@ MANIFEST = '''{
   "display": "standalone",
   "background_color": "#f3efe6",
   "theme_color": "#b44b34",
-  "lang": "zh-CN"
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
 }'''
 
 SW_JS = '''/*[INPUT]: 依赖同源缓存与 install/activate/fetch 事件
 [OUTPUT]: 缓存目录包外壳与已开放样板资源，离线可用
 [POS]: PWA 离线缓存层，仅在 http(s) 下注册
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md*/
-var CACHE = 'hh3-v2';
+var CACHE = 'hh3-v3';
 var CORE = CORE_PLACEHOLDER;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
@@ -316,9 +323,12 @@ def html_doc(single, manifest_copy, audio_json, content_tags):
                    '\nwindow.HH_DATA = window.HH_DATA || {version:"3.0",registry:[],knowledgeNodes:{},samples:{}};\n' +
                    'window.HH_DATA.pinyin = ' + pinyin_json + ';\n</script>\n' + content_tags)
     pwa_tag = '' if single else PWA_REG
+    icon_tags = '' if single else ('<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">\n'
+                                   '<link rel="apple-touch-icon" href="./icons/icon-512.png">\n')
     return '''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-''' + ('' if single else '<link rel="manifest" href="./manifest.webmanifest">\n') + '''<title>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</title>
+<meta name="theme-color" content="#b44b34">
+''' + icon_tags + ('' if single else '<link rel="manifest" href="./manifest.webmanifest">\n') + '''<title>HISTORY HIGHWAY 3.0 · George 历史知识高速公路</title>
 <style>''' + css + '''
 </style></head><body>
 ''' + SPACENAV + '\n' + TOPBAR + '\n' + GEORGE + '\n' + PARENT + '\n' + NETWORK + '\n' + FOOTER + '''
@@ -383,6 +393,10 @@ def build_dir(asset_manifest_obj):
         dst = OUT_DIR + '/assets/' + src
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(src, dst)
+    # PWA 图标源复制到包内 icons/，供 manifest 与 apple-touch-icon 引用
+    os.makedirs(OUT_DIR + '/icons', exist_ok=True)
+    for name in PWA_ICONS:
+        shutil.copyfile(PWA_ICON_DIR + '/' + name, OUT_DIR + '/icons/' + name)
     local_manifest = json.loads(json.dumps(asset_manifest_obj))
     for a in local_manifest['assets']:
         a['relative_path'] = './assets/' + a['relative_path']
@@ -390,7 +404,8 @@ def build_dir(asset_manifest_obj):
     with open(OUT_DIR + '/manifest.webmanifest', 'w', encoding='utf-8') as f:
         f.write(MANIFEST)
     with open(OUT_DIR + '/sw.js', 'w', encoding='utf-8') as f:
-        core_list = ['./', './index.html', './manifest.webmanifest'] + ['./content/' + r['id'] + '.js' for r in content_data['registry']]
+        core_list = (['./', './index.html', './manifest.webmanifest'] + ['./icons/' + n for n in PWA_ICONS]
+                     + ['./content/' + r['id'] + '.js' for r in content_data['registry']])
         f.write(SW_JS.replace('CORE_PLACEHOLDER', json.dumps(core_list, ensure_ascii=False)))
     audio_json = json.dumps(build_audio_map(False), ensure_ascii=False, separators=(',', ':'))
     doc = html_doc(False, local_manifest_json, audio_json, '\n'.join(sample_tags))
