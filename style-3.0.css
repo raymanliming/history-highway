@@ -235,3 +235,56 @@ body.read-mode .py-term rt{color:#8a5a35}
 .act-text p.resume-mark{outline:2px dashed var(--accent);outline-offset:4px;border-radius:10px;animation:resumePulse 1.2s ease-in-out 2}
 @keyframes resumePulse{0%,100%{background:transparent}50%{background:var(--accent-soft)}}
 @media(prefers-reduced-motion:reduce){.act-text p.resume-mark{animation:none}.resume-btn{transition:none}}
+
+/* 阅读尺：当前行暖色横带，随朗读段落自动对齐，点行或 ▲▼ 换行 */
+.act-text.ruler-on{position:relative}
+.act-text.ruler-on p{opacity:.5}
+.act-text.ruler-on p.ruler-cur{opacity:1}
+.ruler-band{position:absolute;left:4px;right:4px;pointer-events:none;background:rgba(255,196,120,.28);border-top:2px solid #d98a3a;border-bottom:2px solid #d98a3a;border-radius:6px;box-shadow:0 0 0 3px rgba(255,196,120,.18);z-index:2;transition:top .18s ease,height .18s ease}
+.pod-player.step-on .ruler-band{display:none}
+.ruler-nav{display:none;gap:6px}
+.ruler-nav.show{display:inline-flex}
+@media(prefers-reduced-motion:reduce){.ruler-band{transition:none}}
+
+/* 单步闯关：一次只显示一幕中的一段，听完再走下一步 */
+.pod-player.step-on .act-tabs,.pod-player.step-on .act-panel,.pod-player.step-on .pod-sim-note{display:none}
+.step-panel{margin:6px 0 4px}
+.step-panel[hidden]{display:none}
+.step-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.step-tag{background:var(--accent);color:#fff;border-radius:8px;padding:3px 10px;font-size:.78em;font-weight:800}
+.step-count{font-size:.86em;font-weight:800;color:var(--ink)}
+.step-dots{display:flex;gap:6px;margin-left:auto}
+.step-dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.step-dot.done{background:var(--accent)}
+.step-dot.cur{background:#fff;box-shadow:0 0 0 2px var(--accent)}
+.step-title{color:var(--accent);font-size:1.05em;margin-bottom:8px}
+.step-text p{font-size:1.16em;line-height:2.1;letter-spacing:.03em;background:#fffbf0;padding:16px 20px;border-radius:16px;border-left:4px solid transparent}
+.step-text p.speaking{background:var(--accent-soft);border-left-color:var(--accent)}
+.step-text.hidden-text:not(:has(p.speaking))::before{content:'只听模式：点「▶ 听这一步」，这里只显示正在读的这一步。'}
+body.read-mode .step-text p{font-size:1.2em}
+.step-acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.step-btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:11px 18px;font-size:.9em;font-weight:800;font-family:inherit;cursor:pointer;transition:.15s}
+.step-btn:hover{transform:translateY(-1px)}
+.step-btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.step-btn.main2{border-color:var(--accent);color:var(--accent);background:#fff}
+.step-btn.done{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
+.step-status{font-size:.82em;color:var(--ink-soft);margin-top:10px}
+.step-done{text-align:center;padding:22px 12px}
+.step-done .sd-ico{font-size:2.2em;line-height:1}
+.step-done h3{color:var(--accent);margin:8px 0 4px}
+.step-done p{font-size:.9em;color:var(--ink-soft);margin-bottom:14px}
+.step-done .step-acts{justify-content:center}
+@media(prefers-reduced-motion:reduce){.step-btn{transition:none}}
+
+/* 连续学习休息提醒：底部浮层，到点提醒，休息后欢迎回来 */
+.rest-banner{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);max-width:min(720px,94vw);z-index:9999;background:#fffaf0;border:2px solid var(--accent);border-radius:18px;box-shadow:0 14px 40px rgba(44,38,32,.28);padding:16px 18px;opacity:0;pointer-events:none;transition:transform .3s,opacity .3s}
+.rest-banner.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.rest-body{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rest-ico{font-size:1.6em;line-height:1}
+.rest-txt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:220px}
+.rest-txt b{font-size:1em;color:var(--ink)}
+.rest-txt span{font-size:.86em;color:var(--ink-soft);line-height:1.6}
+.rest-acts{display:flex;gap:8px;flex-wrap:wrap}
+.rest-btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:10px 16px;font-size:.86em;font-weight:800;font-family:inherit;cursor:pointer}
+.rest-btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(prefers-reduced-motion:reduce){.rest-banner{transition:none}}

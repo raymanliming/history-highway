@@ -1,6 +1,6 @@
 /*
 [INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与偏好）、浏览器 Audio/speechSynthesis 接口；通过 window.HH3 命名空间与 app-pin / app-george / app-parent / app-network / app-boot 协作
-[OUTPUT]: 核心层：状态与进度持久化（hh3_state_v1）、音频播放状态机（real/tts 降级）、段落聚光灯与只听模式基础能力（hh3_spot_v1）、注册表与空间切换、渲染分发与 start() 启动入口
+[OUTPUT]: 核心层：状态与进度持久化（hh3_state_v1）、音频播放状态机（real/tts 降级）、段落聚光灯与只听模式基础能力（hh3_spot_v1）、连续学习休息提醒（二十分钟提醒 / 五分钟休息）、注册表与空间切换、渲染分发与 start() 启动入口
 [POS]: src/ 前端交互核心，由 build_3.0.py 按 APP_FILES 顺序拼接进产物；各空间模块向 window.HH3 挂载 renderGeorge / renderParent / renderNetwork / initPin 后由 app-boot.js 调用 start()
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -146,6 +146,88 @@
     speakTTS(text, btn);
   }
 
+  // ---------- 连续学习休息提醒：累计可见学习时长，到点提醒；休息期间暂停计时，结束后欢迎回来 ----------
+  const MS_PER_SEC = 1000;
+  const MS_PER_MIN = 60000;
+  const REST_LIMIT_MIN = 20;
+  const REST_BREAK_MIN = 5;
+  const REST_TICK_MS = 15000;
+  const REST_LIMIT_MS = REST_LIMIT_MIN * MS_PER_MIN;
+  const REST_BREAK_MS = REST_BREAK_MIN * MS_PER_MIN;
+  var rest = { studyMs: 0, lastTick: Date.now(), breakUntil: 0, showing: null };
+  function restElapsed() { return Math.floor(rest.studyMs / MS_PER_SEC); }
+  function restMode() {
+    if (rest.showing) return rest.showing;
+    return rest.breakUntil ? 'break' : 'study';
+  }
+  function restBanner() { return document.getElementById('restBanner'); }
+  function restShow(kind) {
+    var el = restBanner();
+    if (!el) return;
+    rest.showing = kind;
+    el.className = 'rest-banner show ' + kind;
+    var body = el.querySelector('.rest-body');
+    if (kind === 'due') {
+      body.innerHTML = '<div class="rest-ico">⏰</div>' +
+        '<div class="rest-txt"><b>已经连续学习 ' + REST_LIMIT_MIN + ' 分钟啦！</b>' +
+        '<span>让眼睛看看远处，站起来动一动，喝口水休息一下。</span></div>' +
+        '<div class="rest-acts"><button class="rest-btn main" data-rest="break">休息 ' + REST_BREAK_MIN + ' 分钟</button>' +
+        '<button class="rest-btn" data-rest="later">我还不累，继续学习</button></div>';
+    } else if (kind === 'back') {
+      body.innerHTML = '<div class="rest-ico">🌿</div>' +
+        '<div class="rest-txt"><b>休息结束，欢迎回来！</b>' +
+        '<span>准备好了，就开始新的 ' + REST_LIMIT_MIN + ' 分钟吧。</span></div>' +
+        '<div class="rest-acts"><button class="rest-btn main" data-rest="start">开始学习</button></div>';
+    }
+  }
+  function restHide() {
+    var el = restBanner();
+    if (el) el.className = 'rest-banner';
+    rest.showing = null;
+  }
+  function restTick(now) {
+    if (now == null) now = Date.now();
+    var dt = now - rest.lastTick;
+    rest.lastTick = now;
+    if (document.hidden) return;
+    if (dt < 0) dt = 0;
+    if (rest.showing) return;
+    if (rest.breakUntil) {
+      if (now >= rest.breakUntil) { rest.breakUntil = 0; rest.studyMs = 0; restShow('back'); }
+      return;
+    }
+    rest.studyMs += dt;
+    if (rest.studyMs >= REST_LIMIT_MS) { rest.studyMs = REST_LIMIT_MS; restShow('due'); }
+  }
+  function restAction(act, now) {
+    if (now == null) now = Date.now();
+    if (act === 'break') {
+      stopAudio();
+      rest.breakUntil = now + REST_BREAK_MS;
+    } else if (act === 'later' || act === 'start') {
+      rest.breakUntil = 0;
+    }
+    rest.studyMs = 0;
+    rest.lastTick = now;
+    restHide();
+  }
+  function initRest() {
+    if (restBanner()) return;
+    var el = document.createElement('div');
+    el.id = 'restBanner';
+    el.className = 'rest-banner';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="rest-body"></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-rest]') : null;
+      if (b) restAction(b.getAttribute('data-rest'));
+    });
+    document.addEventListener('visibilitychange', function () { rest.lastTick = Date.now(); });
+    setInterval(function () { restTick(); }, REST_TICK_MS);
+  }
+
   // ---------- 样板注册表与通用数据访问 ----------
   var REG = (D && D.registry) || [];
   function regOf(k) {
@@ -230,6 +312,7 @@
 
   // ---------- 启动：绑定全部入口并以持久化 state.sample 初始渲染三空间 ----------
   function start() {
+    initRest();
     bindRegistryPickers();
     bindSpaceButtons();
     if (H.initPin) H.initPin();
@@ -250,6 +333,7 @@
   H.stopAudio = stopAudio; H.pauseAudio = pauseAudio; H.resumeAudio = resumeAudio; H.setRate = setRate;
   H.clearActHighlight = clearActHighlight; H.spotEnabled = spotEnabled; H.SPOT_LS = SPOT_LS;
   H.spotlightParagraph = spotlightParagraph;
+  H.rest = { tick: restTick, action: restAction, elapsed: restElapsed, mode: restMode, now: function () { return rest.lastTick; }, LIMIT_MS: REST_LIMIT_MS, BREAK_MS: REST_BREAK_MS };
   H.regOf = regOf; H.openSampleIds = openSampleIds;
   H.curSample = curSample; H.selectSample = selectSample; H.renderSpace = renderSpace; H.syncPickers = syncPickers;
   H.start = start;

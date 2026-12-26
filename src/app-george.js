@@ -1,6 +1,6 @@
 /*
 [INPUT]: 依赖 window.HH3 核心层的 state/save/esc、音频引擎、聚光灯与 selectSample；依赖 window.HH_DATA.pinyin 注音表与 window.HHAssets 挂载视觉资产
-[OUTPUT]: 向 window.HH3 挂载 renderGeorge()：播客分幕播放条与连播、费曼提示与自评、实验、双译与微材料题、生僻字注音 ruby（点击朗读）、继续上次学习入口（state.last）
+[OUTPUT]: 向 window.HH3 挂载 renderGeorge()：播客分幕播放条与连播、阅读尺（hh3_ruler_v1 持久化，当前行横带跟随朗读段落并可点行或 ▲▼ 换行）、单步闯关（一幕逐段显示，听完再下一步）、费曼提示与自评、实验、双译与微材料题、生僻字注音 ruby（点击朗读）、继续上次学习入口（state.last）
 [POS]: src/ 的 George 学习空间唯一渲染器；不渲染参考答案与家长讲稿，注音只作用于本空间文本，位置记录随 hh3_state_v1 持久化
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -104,8 +104,238 @@
     if (st) st.textContent = '已回到上次学习：' + D.samples[L.sample].podcast.acts[L.act].title;
   }
 
+  // ---------- 阅读尺：当前行暖色横带，随朗读段落自动对齐，点行或 ▲▼ 换行 ----------
+  var RULER_LS = 'hh3_ruler_v1';
+  const RULER_PAD = 3;
+  const RULER_MERGE_RATIO = 0.5;
+  const RULER_MID_DIV = 2;
+  var ruler = { box: null, idx: 0, lines: [] };
+  function rulerEnabled() {
+    try { return localStorage.getItem(RULER_LS) === '1'; } catch (e) { return false; }
+  }
+  /** 按视觉行切分 act-text 内全部段落：返回相对 box 的行矩形与所属段落序号 par */
+  function lineRectsOf(box) {
+    var boxRect = box.getBoundingClientRect();
+    var lines = [];
+    box.querySelectorAll(':scope > p').forEach(function (p, pi) {
+      var rects = [];
+      var walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = walker.nextNode())) {
+        if (!n.nodeValue || !n.nodeValue.trim()) continue;
+        if (n.parentNode.closest && n.parentNode.closest('rt,rp,.mini-speak')) continue;
+        var r = document.createRange();
+        r.selectNodeContents(n);
+        var list = r.getClientRects();
+        for (var i = 0; i < list.length; i++) {
+          var rc = list[i];
+          if (rc.width < 1 || rc.height < 1) continue;
+          rects.push({ top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right });
+        }
+      }
+      rects.sort(function (a, b) { return a.top - b.top || a.left - b.left; });
+      var merged = [];
+      rects.forEach(function (rc) {
+        var h = rc.bottom - rc.top;
+        var last = merged[merged.length - 1];
+        if (last && Math.abs(rc.top - last.top) < h * RULER_MERGE_RATIO) {
+          last.bottom = Math.max(last.bottom, rc.bottom);
+          last.left = Math.min(last.left, rc.left);
+          last.right = Math.max(last.right, rc.right);
+        } else {
+          merged.push({ top: rc.top, bottom: rc.bottom, left: rc.left, right: rc.right });
+        }
+      });
+      merged.forEach(function (m) {
+        lines.push({ top: m.top - boxRect.top, bottom: m.bottom - boxRect.top, left: m.left - boxRect.left, right: m.right - boxRect.left, par: pi });
+      });
+    });
+    return lines;
+  }
+  function rulerApply(box) {
+    if (!box || !box.classList.contains('ruler-on')) return;
+    var band = box.querySelector('.ruler-band');
+    var lines = lineRectsOf(box);
+    ruler.lines = lines;
+    ruler.box = box;
+    if (!lines.length) { if (band) band.style.display = 'none'; return; }
+    if (ruler.idx >= lines.length) ruler.idx = lines.length - 1;
+    if (ruler.idx < 0) ruler.idx = 0;
+    var ln = lines[ruler.idx];
+    if (band) {
+      band.style.display = 'block';
+      band.style.top = (ln.top - RULER_PAD) + 'px';
+      band.style.height = (ln.bottom - ln.top + RULER_PAD + RULER_PAD) + 'px';
+    }
+    box.querySelectorAll(':scope > p').forEach(function (p, pi) { p.classList.toggle('ruler-cur', pi === ln.par); });
+  }
+  function rulerEnable(box) {
+    if (!box) return;
+    box.classList.add('ruler-on');
+    if (!box.querySelector('.ruler-band')) {
+      var band = document.createElement('div');
+      band.className = 'ruler-band';
+      band.setAttribute('aria-hidden', 'true');
+      box.appendChild(band);
+    }
+    ruler.idx = 0;
+    rulerApply(box);
+  }
+  function rulerDisable(scope) {
+    scope.querySelectorAll('.act-text.ruler-on').forEach(function (box) {
+      box.classList.remove('ruler-on');
+      box.querySelectorAll(':scope > p').forEach(function (p) { p.classList.remove('ruler-cur'); });
+      var band = box.querySelector('.ruler-band');
+      if (band) band.parentNode.removeChild(band);
+    });
+    ruler.box = null; ruler.lines = [];
+  }
+  function rulerGo(delta) {
+    var box = ruler.box;
+    if (!box || !document.body.contains(box)) return;
+    rulerApply(box);
+    if (!ruler.lines.length) return;
+    ruler.idx = Math.max(0, Math.min(ruler.lines.length - 1, ruler.idx + delta));
+    rulerApply(box);
+    var band = box.querySelector('.ruler-band');
+    if (band) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try { band.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) {}
+    }
+  }
+  function rulerSnapToPar(box, pi) {
+    if (!box || !box.classList.contains('ruler-on')) return;
+    var lines = lineRectsOf(box);
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].par === pi) { ruler.idx = i; break; }
+    }
+    rulerApply(box);
+  }
+  function rulerClickLine(box, y) {
+    var lines = lineRectsOf(box);
+    var boxTop = box.getBoundingClientRect().top;
+    var best = -1, bestD = Infinity;
+    lines.forEach(function (ln, i) {
+      var d = Math.abs((boxTop + ln.top + ln.bottom) / RULER_MID_DIV - y);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    if (best >= 0) { ruler.idx = best; rulerApply(box); }
+  }
+  window.addEventListener('resize', function () {
+    if (ruler.box && document.body.contains(ruler.box)) rulerApply(ruler.box);
+  });
+
+  // ---------- 单步闯关：一次只显示一幕中的一段，听完再走下一步 ----------
+  var step = { on: false, act: 0, i: 0 };
+  function stepPlay(root, sampleKey, panel) {
+    var act = D.samples[sampleKey].podcast.acts[step.act];
+    var pi = step.i, last = pi === act.paragraphs.length - 1;
+    var p = panel.querySelector('.step-text p');
+    var playBtn = panel.querySelector('[data-step="play"]');
+    var kind = H.playAudioId(act.audioId + '_P' + pi, {
+      fallbackText: act.paragraphs[pi],
+      onEnd: function () {
+        if (p) p.classList.remove('speaking');
+        var box = panel.querySelector('.step-text');
+        if (box) box.classList.remove('spot-on');
+        if (playBtn) playBtn.textContent = '▶ 再听一次';
+      }
+    });
+    if (p) { p.classList.add('speaking'); H.spotlightParagraph(p); }
+    recordLast(sampleKey, step.act, pi);
+    var st = panel.querySelector('#stepStatus');
+    if (st) st.textContent = kind === 'real'
+      ? '正在读这一步，听完点「' + (last ? '本幕完成' : '下一步') + '」。'
+      : '浏览器合成降级 · 正在读这一步。';
+  }
+  function renderStep(root, sampleKey) {
+    var S = D.samples[sampleKey], act = S.podcast.acts[step.act];
+    var panel = root.querySelector('#stepPanel');
+    if (!panel) return;
+    var total = act.paragraphs.length;
+    var last = step.i === total - 1;
+    var dots = act.paragraphs.map(function (_, i) {
+      return '<span class="step-dot' + (i < step.i ? ' done' : (i === step.i ? ' cur' : '')) + '"></span>';
+    }).join('');
+    panel.innerHTML =
+      '<div class="step-top"><span class="step-tag">单步闯关</span>' +
+        '<span class="step-count" id="stepCount">第 ' + (step.i + 1) + ' / ' + total + ' 步</span>' +
+        '<span class="step-dots">' + dots + '</span></div>' +
+      '<h3 class="step-title">' + annotate(act.title) + '</h3>' +
+      '<div class="act-text step-text"><p>' + annotate(act.paragraphs[step.i]) + '</p></div>' +
+      '<div class="step-acts">' +
+        '<button class="step-btn main" data-step="play">▶ 听这一步</button>' +
+        (last
+          ? '<button class="step-btn done" data-step="finish">✓ 本幕完成</button>'
+          : '<button class="step-btn main2" data-step="next">下一步 →</button>') +
+        '<button class="step-btn" data-step="exit">退出闯关</button>' +
+      '</div>' +
+      '<div class="step-status" id="stepStatus">' + (last ? '最后一步啦，听完点「本幕完成」。' : '先听这一步，听完点「下一步」。') + '</div>';
+    panel.querySelector('[data-step="play"]').addEventListener('click', function () { stepPlay(root, sampleKey, panel); });
+    var nextBtn = panel.querySelector('[data-step="next"]');
+    if (nextBtn) nextBtn.addEventListener('click', function () { H.stopAudio(); step.i++; renderStep(root, sampleKey); });
+    var finBtn = panel.querySelector('[data-step="finish"]');
+    if (finBtn) finBtn.addEventListener('click', function () { H.stopAudio(); renderStepDone(root, sampleKey); });
+    panel.querySelector('[data-step="exit"]').addEventListener('click', function () { exitStep(root); });
+    recordLast(sampleKey, step.act, step.i);
+  }
+  function renderStepDone(root, sampleKey) {
+    var acts = D.samples[sampleKey].podcast.acts;
+    var panel = root.querySelector('#stepPanel');
+    if (!panel) return;
+    var hasNext = step.act + 1 < acts.length;
+    panel.innerHTML =
+      '<div class="step-done">' +
+        '<div class="sd-ico">🎉</div>' +
+        '<h3>这一幕闯关完成！</h3>' +
+        '<p>你一步一步听完了「' + esc(acts[step.act].title) + '」。</p>' +
+        '<div class="step-acts">' +
+          (hasNext ? '<button class="step-btn main" data-step="nextact">进入下一幕 →</button>' : '') +
+          '<button class="step-btn main2" data-step="again">再闯一次</button>' +
+          '<button class="step-btn" data-step="exit">退出闯关</button>' +
+        '</div>' +
+      '</div>';
+    var na = panel.querySelector('[data-step="nextact"]');
+    if (na) na.addEventListener('click', function () { step.act++; step.i = 0; renderStep(root, sampleKey); });
+    panel.querySelector('[data-step="again"]').addEventListener('click', function () { step.i = 0; renderStep(root, sampleKey); });
+    panel.querySelector('[data-step="exit"]').addEventListener('click', function () { exitStep(root); });
+  }
+  function enterStep(root, sampleKey) {
+    H.stopAudio();
+    var player = root.querySelector('.pod-player');
+    if (!player) return;
+    var tab = root.querySelector('.act-tab.active');
+    var ai = tab ? parseInt(tab.getAttribute('data-act'), RADIX_DEC) : 0;
+    var acts = D.samples[sampleKey].podcast.acts;
+    var prev = state.last;
+    step.on = true; step.act = ai;
+    step.i = (prev && prev.sample === sampleKey && prev.act === ai && prev.par != null) ? prev.par : 0;
+    if (step.i >= acts[ai].paragraphs.length) step.i = 0;
+    root.querySelectorAll('.act-text.hidden-text').forEach(function (t) { t.classList.remove('hidden-text'); });
+    var tt = root.querySelector('[data-pod="toggletext"]');
+    if (tt) tt.textContent = '只听模式';
+    player.classList.add('step-on');
+    var panel = root.querySelector('#stepPanel');
+    if (panel) panel.hidden = false;
+    var btn = root.querySelector('[data-pod="step"]');
+    if (btn) btn.textContent = '退出闯关';
+    renderStep(root, sampleKey);
+    try { player.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (e) {}
+  }
+  function exitStep(root) {
+    H.stopAudio();
+    step.on = false;
+    var player = root.querySelector('.pod-player');
+    if (player) player.classList.remove('step-on');
+    var panel = root.querySelector('#stepPanel');
+    if (panel) { panel.hidden = true; panel.innerHTML = ''; }
+    var btn = root.querySelector('[data-pod="step"]');
+    if (btn) btn.textContent = '单步闯关';
+  }
+
   // ---------- 播放控制条 ----------
   function playerBarHTML() {
+    var rulerOn = rulerEnabled();
     return '<div class="pod-bar">' +
       '<button class="pod-btn main" data-pod="playall">▶ 播放本幕</button>' +
       '<button class="pod-btn" data-pod="pause">暂停</button>' +
@@ -113,6 +343,12 @@
       '<button class="pod-btn" data-pod="stop">停止</button>' +
       '<button class="pod-btn" data-pod="toggletext">只听模式</button>' +
       '<button class="pod-btn" data-pod="spot">聚光灯：' + (H.spotEnabled() ? '开' : '关') + '</button>' +
+      '<button class="pod-btn" data-pod="step">单步闯关</button>' +
+      '<button class="pod-btn" data-pod="ruler">阅读尺：' + (rulerOn ? '开' : '关') + '</button>' +
+      '<span class="ruler-nav' + (rulerOn ? ' show' : '') + '">' +
+        '<button class="pod-btn" data-ruler="up">▲ 上一行</button>' +
+        '<button class="pod-btn" data-ruler="down">▼ 下一行</button>' +
+      '</span>' +
       '<div class="pod-speed">语速' +
         '<button data-rate="0.75">慢</button>' +
         '<button data-rate="1" class="on">正常</button>' +
@@ -130,6 +366,7 @@
         var cmd = b.getAttribute('data-pod');
         var idx = curAct(), act = acts[idx];
         if (cmd === 'playall') {
+          if (step.on) exitStep(root);
           recordLast(sampleKey, idx, null);
           playActSequential(root, sampleKey, idx);
         } else if (cmd === 'pause') {
@@ -138,10 +375,14 @@
           H.resumeAudio(); root.querySelector('#podStatus').textContent = '播放中';
         } else if (cmd === 'stop') {
           H.stopAudio(); root.querySelector('#podStatus').textContent = '已停止';
+          var sst = root.querySelector('#stepStatus');
+          if (sst) sst.textContent = '已停止，点「▶ 听这一步」再听一次。';
         } else if (cmd === 'toggletext') {
-          var t = root.querySelector('.act-panel.active .act-text') || root.querySelector('.act-text');
-          var hidden = t.classList.toggle('hidden-text');
-          b.textContent = hidden ? '显示文字' : '只听模式';
+          var t = step.on ? root.querySelector('.step-text') : (root.querySelector('.act-panel.active .act-text') || root.querySelector('.act-text'));
+          if (t) {
+            var hidden = t.classList.toggle('hidden-text');
+            b.textContent = hidden ? '显示文字' : '只听模式';
+          }
         } else if (cmd === 'spot') {
           var on = !H.spotEnabled();
           try { localStorage.setItem(H.SPOT_LS, on ? '1' : '0'); } catch (e) {}
@@ -149,7 +390,28 @@
           root.querySelectorAll('.act-text').forEach(function (t) {
             t.classList.toggle('spot-on', on && !!t.querySelector('p.speaking'));
           });
+        } else if (cmd === 'step') {
+          if (step.on) exitStep(root); else enterStep(root, sampleKey);
+        } else if (cmd === 'ruler') {
+          var rOn = !rulerEnabled();
+          try { localStorage.setItem(RULER_LS, rOn ? '1' : '0'); } catch (e) {}
+          b.textContent = '阅读尺：' + (rOn ? '开' : '关');
+          var nav = root.querySelector('.ruler-nav');
+          if (nav) nav.classList.toggle('show', rOn);
+          if (rOn) rulerEnable(root.querySelector('.act-panel.active .act-text') || root.querySelector('.act-text'));
+          else rulerDisable(root);
         }
+      });
+    });
+    root.querySelectorAll('[data-ruler]').forEach(function (b) {
+      b.addEventListener('click', function () { rulerGo(b.getAttribute('data-ruler') === 'up' ? -1 : 1); });
+    });
+    root.querySelectorAll('.act-panel .act-text').forEach(function (box) {
+      box.addEventListener('click', function (e) {
+        if (!box.classList.contains('ruler-on')) return;
+        if (e.target.closest && e.target.closest('.mini-speak, .py-term')) return;
+        var p = e.target.closest ? e.target.closest('p') : null;
+        if (p && p.parentNode === box) rulerClickLine(box, e.clientY);
       });
     });
     root.querySelectorAll('[data-rate]').forEach(function (b) {
@@ -162,6 +424,7 @@
     });
     root.querySelectorAll('.act-tab').forEach(function (t) {
       t.addEventListener('click', function () {
+        if (step.on) exitStep(root);
         H.stopAudio();
         var idx = parseInt(t.getAttribute('data-act'), RADIX_DEC);
         root.querySelectorAll('.act-tab').forEach(function (x) { x.classList.remove('active'); });
@@ -169,6 +432,7 @@
         t.classList.add('active');
         root.querySelector('.act-panel[data-act="' + idx + '"]').classList.add('active');
         root.querySelector('#podStatus').textContent = '就绪';
+        if (rulerEnabled()) { rulerDisable(root); rulerEnable(root.querySelector('.act-panel.active .act-text')); }
         recordTab(sampleKey, idx);
       });
     });
@@ -189,6 +453,7 @@
         root.querySelectorAll('.act-text p').forEach(function (x) { x.classList.remove('speaking'); });
         p.classList.add('speaking');
         H.spotlightParagraph(p);
+        rulerSnapToPar(p.closest('.act-text'), pi);
         recordLast(sampleKey, idx, pi);
         root.querySelector('#podStatus').textContent = kind === 'real'
           ? '朗读段落 ' + (pi + 1)
@@ -203,6 +468,7 @@
       if (ai >= acts.length) { root.querySelector('#podStatus').textContent = '播客已播完'; return; }
       root.querySelectorAll('.act-tab').forEach(function (x) { x.classList.toggle('active', parseInt(x.getAttribute('data-act'), RADIX_DEC) === ai); });
       root.querySelectorAll('.act-panel').forEach(function (x) { x.classList.toggle('active', parseInt(x.getAttribute('data-act'), RADIX_DEC) === ai); });
+      if (rulerEnabled()) { rulerDisable(root); rulerEnable(root.querySelector('.act-panel.active .act-text')); }
       var act = acts[ai];
       var paras = root.querySelectorAll('.act-panel[data-act="' + ai + '"] .act-text p');
       root.querySelector('#podStatus').textContent = '第' + (ai + 1) + '幕';
@@ -213,7 +479,7 @@
         // 先播放（内部 stopAudio 清高亮），再高亮当前段，避免被自身清除
         var kind = H.playAudioId(id, { fallbackText: act.paragraphs[pi] });
         paras.forEach(function (x) { x.classList.remove('speaking'); });
-        if (p) { p.classList.add('speaking'); H.spotlightParagraph(p); }
+        if (p) { p.classList.add('speaking'); H.spotlightParagraph(p); rulerSnapToPar(p.closest('.act-text'), pi); }
         recordLast(sampleKey, ai, pi);
         if (H.player.audio) {
           H.player.audio.onended = function () {
@@ -234,6 +500,7 @@
   function renderGeorge(sampleKey) {
     var S = D.samples[sampleKey];
     var host = document.getElementById('georgeSample');
+    step.on = false;
     var actsTabs = S.podcast.acts.map(function (a, i) {
       return '<button class="act-tab' + (i === 0 ? ' active' : '') + '" data-act="' + i + '">' + annotate(a.title) + '</button>';
     }).join('');
@@ -287,6 +554,7 @@
         playerBarHTML() +
         '<div class="act-tabs">' + actsTabs + '</div>' +
         actsPanels +
+        '<div class="step-panel" id="stepPanel" hidden></div>' +
         '<p class="pod-sim-note">说明：播客逐段均为真实神经语音（温暖叙事女声 · 44.1kHz 高保真），高亮与音频精确同步，支持暂停/继续/停止/语速调节；若音频文件缺失则自动降级为浏览器合成朗读，同样支持上述控制，不阻塞交互。</p>' +
       '</div>' +
       exp +
@@ -320,6 +588,7 @@
 
     bindPlayerBar(host, sampleKey);
     bindPyTerms(host);
+    if (rulerEnabled()) rulerEnable(host.querySelector('.act-panel.active .act-text'));
     // 提示逐级
     host.querySelectorAll('[data-hint]').forEach(function (b) {
       b.addEventListener('click', function () {
