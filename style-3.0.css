@@ -302,6 +302,35 @@ body.read-mode .step-text p{font-size:1.2em}
 .guide-steps b{color:var(--ink)}
 .guide-tip{background:var(--r3-bg);border:1px solid #f0e0b8;border-radius:10px;padding:10px 14px;font-size:.84em;color:#8a6215;line-height:1.7}
 
+/* 历史场景图廊：点击图片放大观看并阅读详细文字说明 */
+.asset-slot[data-asset-status="READY"]{cursor:zoom-in;transition:transform .18s,box-shadow .18s}
+.asset-slot[data-asset-status="READY"]:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(60,40,20,.14)}
+.asset-slot[data-asset-status="READY"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.asset-zoom-hint{display:none;position:absolute;right:8px;bottom:8px;background:rgba(30,22,16,.72);color:#fff;font-size:.72em;font-weight:700;padding:3px 9px;border-radius:999px;pointer-events:none;letter-spacing:.5px}
+.asset-slot[data-asset-status="READY"] .asset-zoom-hint{display:inline-flex}
+.alight{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px}
+.alight[hidden]{display:none}
+.alight-back{position:absolute;inset:0;background:rgba(24,18,13,.84)}
+.alight-panel{position:relative;z-index:1;width:min(1040px,100%);max-height:94vh;background:#fffaf0;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column}
+.alight-close{position:absolute;top:10px;right:10px;z-index:3;width:40px;height:40px;border-radius:50%;border:none;background:rgba(30,22,16,.72);color:#fff;font-size:1.5em;line-height:1;cursor:pointer;display:grid;place-items:center}
+.alight-close:hover{background:var(--accent)}
+.alight-media{position:relative;background:#1a1512;overflow:auto;max-height:64vh;display:flex;justify-content:center;align-items:center}
+.alight-img{display:block;max-width:100%;max-height:64vh;width:auto;height:auto;object-fit:contain;cursor:zoom-in;margin:auto}
+.alight-media.zoomed .alight-img{width:170%;max-width:none;max-height:none;cursor:zoom-out;margin:0}
+.alight-badge{position:absolute;left:12px;top:12px;background:#f0e0b8;color:#6b4a10;font-size:.78em;font-weight:800;padding:4px 10px;border-radius:8px}
+.alight-zoom-tip{position:absolute;right:12px;bottom:10px;background:rgba(0,0,0,.55);color:#f5ecdc;font-size:.72em;padding:3px 9px;border-radius:999px;pointer-events:none}
+.alight-media.zoomed .alight-zoom-tip{display:none}
+.alight-info{padding:16px 22px 18px;overflow:auto}
+.alight-meta{font-size:.78em;font-weight:800;color:var(--accent);letter-spacing:1px;margin-bottom:4px}
+.alight-title{font-family:var(--serif);font-size:1.35em;margin:0 0 8px;color:var(--ink)}
+.alight-detail{font-size:.95em;line-height:1.9;color:var(--ink-soft);margin:0 0 8px}
+.alight-cue{font-size:.82em;color:#8a6215;background:var(--r3-bg);border:1px solid #f0e0b8;border-radius:10px;padding:8px 12px;margin:0 0 12px}
+.alight-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.alight-btn{border:1.5px solid var(--line);background:var(--card-2);color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:800;font-size:.86em;cursor:pointer;font-family:inherit}
+.alight-btn:hover{border-color:var(--accent);color:var(--accent)}
+.alight-count{font-size:.82em;font-weight:800;color:var(--ink-soft)}
+body.alight-open{overflow:hidden}
+
 /* 手机竖屏（≤640px）：压缩吸顶顶栏、收窄页边距、放大触控目标、窄列竖排 */
 @media(max-width:640px){
   .topbar-in{padding:8px 12px;gap:6px 10px}
@@ -365,4 +394,13 @@ body.read-mode .step-text p{font-size:1.2em}
   .guide-box{padding:14px 12px}
   .guide-chain{gap:6px}
   .guide-chain span{padding:7px 10px;font-size:.86em}
+  .alight{padding:10px}
+  .alight-panel{max-height:96vh;border-radius:16px}
+  .alight-media{max-height:42vh}
+  .alight-img{max-height:42vh}
+  .alight-info{padding:12px 14px 14px}
+  .alight-title{font-size:1.12em}
+  .alight-detail{font-size:.9em;line-height:1.8}
+  .alight-btn{flex:1 1 auto;min-height:42px;padding:9px 10px}
+  .alight-close{width:44px;height:44px}
 }

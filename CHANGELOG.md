@@ -205,3 +205,15 @@
 - 内容核对：E01 赤壁江面火攻夜战、E02 三国地理示意底图（纯地形无国界无文字，清单 schematic 为 true 运行时显示示意图标注）、E03 西晋末年迁徙队伍与车队、E04 游牧与农耕集市互市交融、E05 北魏洛阳多民族街景，五张均与清单用途一致。
 - `assets/asset-manifest.json` E01—E05 状态改为 READY；`00_ASSET_MANIFEST.md` 与 05 目录 README 同步为 READY；`test_full.py` 阶段预期改为 A/B/C/D/E 全 READY、F/G/H 待生成。
 - 验证：全量 223/223、单文件 61/61、五道门禁全 PASS；目录包 assets 下已含五张 webp。
+
+## 2026-12-27 · 样板F/G/H（科技文化线、大一统帝国迭代、生存升级公路）视觉资产接入
+- 原图 F01—F05 / G01—G05 / H01—H05（共 15 张，2496×1664）居中裁切为 16:9、缩放至 1600×900、WebP 质量 88，输出为清单读取的 `f01.webp`—`h05.webp`（约 330—503KB）；原图保留备查。
+- 内容核对：F01 甲骨刻写、F02 青铜鼎与方尊、F03 造纸抄纸、F04 医者药炉与史家竹简、F05 北朝田畴与南朝算筹书法；G01 咸阳宫朝会与度量衡、G02 大泽乡起义、G03 汉初复耕粮仓、G04 汉武帝朝堂与铸币官署、G05 东汉洛阳城外农田；H01 周口店火塘、H02 河姆渡干栏稻作、H03 半坡半地穴彩陶、H04 良渚水城玉琮、H05 黄河部落会盟禅让，15 张均与清单用途一致。
+- `assets/asset-manifest.json` F/G/H 15 条改为 READY（40/40 全 READY）；`00_ASSET_MANIFEST.md` 与 06/07/08 目录 README 同步为 READY；`test_full.py` 每样板预期统一为全部 READY。
+
+## 2026-12-27 · 历史场景图廊：点击图片放大观看 + 详细文字说明
+- **详细说明**：`assets/asset-manifest.json` 全部 40 条资产新增 `detail` 字段（59—90 字中文，说明画面内容与历史含义）。
+- **灯箱交互**：`assets/asset-manager.js` 为 READY 插槽加「点击放大」角标与点击/回车打开 `#assetLightbox`（role=dialog）；显示大图、示意图徽标、样板与课次、purpose 标题、detail 说明与「看图记」复述提示；同样板 READY 资产可上一张/下一张（循环），再点大图切换放大细看（170%），Esc 或点遮罩/× 关闭并恢复焦点；打开时停止音频、锁定页面滚动；导出 `HHAssets.openLightbox` 与 `closeLightbox`。
+- **样式与文案**：`style-3.0.css` 追加 `.asset-zoom-hint`、READY 悬停上浮与 `.alight-*` 灯箱桌面样式及手机端（≤640px）适配；`app-george.js` 图廊说明与 `build_3.0.py` 使用说明孩子第 2 步加入点击放大说明。
+- 测试加固：`test_full.py` 新增 detail 静态断言、每样板灯箱 4 条断言与手机灯箱 2 条断言；`test_browser.py` 新增灯箱 6 条断言。
+- 验证：全量 258/258、单文件 67/67、五道门禁全 PASS。

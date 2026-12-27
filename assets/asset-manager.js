@@ -1,7 +1,7 @@
 /*
-[INPUT]: 读取全局 window.HH_ASSET_MANIFEST 资产清单与调用方声明的 data-asset-id DOM 插槽
-[OUTPUT]: 暴露全局 window.HHAssets（get/all/bySample/render/enhance），预探测成功后插入图片，失败时渲染中性降级
-[POS]: assets/ 的唯一视觉资产运行时入口，被 build_3.0.py 内嵌进单文件 HTML，保证无破图与示意图标注
+[INPUT]: 读取全局 window.HH_ASSET_MANIFEST 资产清单、调用方声明的 data-asset-id DOM 插槽，以及 window.HH_DATA.registry 与 window.HH3.stopAudio
+[OUTPUT]: 暴露全局 window.HHAssets（get/all/bySample/mount/mountAll/audit/openLightbox/closeLightbox），预探测成功后插入图片并绑定点击放大，失败时渲染中性降级
+[POS]: assets/ 的唯一视觉资产运行时入口，被 build_3.0.py 内嵌进单文件 HTML，保证无破图、示意图标注与图廊大图说明弹层
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
 /* ============================================================
@@ -57,6 +57,7 @@
           '<span class="asset-fb-note">素材待补齐 · 文字说明可正常阅读</span>' +
         '</div>' +
         '<div class="asset-img-holder" hidden></div>' +
+        '<span class="asset-zoom-hint">点击放大</span>' +
       '</div>' +
       '<div class="asset-caption">' + badge + '<span>' + caption + '</span></div>';
 
@@ -76,6 +77,16 @@
       holder.hidden = false;
       fb.style.display = 'none';
       slotEl.setAttribute('data-asset-status', 'READY');
+      slotEl.setAttribute('role', 'button');
+      slotEl.setAttribute('tabindex', '0');
+      slotEl.setAttribute('aria-label', '放大观看：' + (asset.purpose || caption));
+      slotEl.addEventListener('click', function () { openLightbox(asset.asset_id, slotEl); });
+      slotEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          openLightbox(asset.asset_id, slotEl);
+        }
+      });
     };
     probe.onerror = function () {
       // 保持中性降级，不做任何“成功”声明
@@ -89,6 +100,110 @@
     var slots = scope.querySelectorAll('[data-asset-id]');
     Array.prototype.forEach.call(slots, function (el) { mount(el); });
     return slots.length;
+  }
+
+  // ---------- 历史场景图廊：点击放大 + 详细文字说明 ----------
+  var LB = null, lbList = [], lbIndex = 0, lbTrigger = null;
+  function sampleLabel(sampleId) {
+    var reg = (global.HH_DATA && global.HH_DATA.registry) || [];
+    for (var i = 0; i < reg.length; i++) {
+      if (reg[i].id === sampleId) return reg[i].tag + ' · ' + reg[i].short;
+    }
+    return '样板 ' + sampleId;
+  }
+  function ensureLightbox() {
+    if (LB) return LB;
+    LB = document.createElement('div');
+    LB.id = 'assetLightbox';
+    LB.className = 'alight';
+    LB.hidden = true;
+    LB.setAttribute('role', 'dialog');
+    LB.setAttribute('aria-modal', 'true');
+    LB.setAttribute('aria-label', '历史场景大图与详细说明');
+    LB.innerHTML =
+      '<div class="alight-back" data-alight-close></div>' +
+      '<div class="alight-panel">' +
+        '<button type="button" class="alight-close" data-alight-close aria-label="关闭大图">×</button>' +
+        '<div class="alight-media">' +
+          '<img class="alight-img" alt="">' +
+          '<span class="alight-badge" hidden>示意图</span>' +
+          '<span class="alight-zoom-tip">再点图片可放大细看</span>' +
+        '</div>' +
+        '<div class="alight-info">' +
+          '<div class="alight-meta"></div>' +
+          '<h3 class="alight-title"></h3>' +
+          '<p class="alight-detail"></p>' +
+          '<p class="alight-cue">看图记：先说画面里有什么，再说它说明了什么。</p>' +
+          '<div class="alight-nav">' +
+            '<button type="button" class="alight-btn" data-alight-prev>← 上一张</button>' +
+            '<span class="alight-count"></span>' +
+            '<button type="button" class="alight-btn" data-alight-next>下一张 →</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(LB);
+    Array.prototype.forEach.call(LB.querySelectorAll('[data-alight-close]'), function (el) {
+      el.addEventListener('click', closeLightbox);
+    });
+    LB.querySelector('[data-alight-prev]').addEventListener('click', function () { stepLightbox(-1); });
+    LB.querySelector('[data-alight-next]').addEventListener('click', function () { stepLightbox(1); });
+    LB.querySelector('.alight-img').addEventListener('click', function () {
+      this.classList.toggle('zoomed');
+      this.parentNode.classList.toggle('zoomed');
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (!LB || LB.hidden) return;
+      if (ev.key === 'Escape') closeLightbox();
+      else if (ev.key === 'ArrowLeft') stepLightbox(-1);
+      else if (ev.key === 'ArrowRight') stepLightbox(1);
+    });
+    return LB;
+  }
+  function renderLightbox() {
+    var a = lbList[lbIndex];
+    if (!a) return;
+    var media = LB.querySelector('.alight-media');
+    var img = LB.querySelector('.alight-img');
+    img.classList.remove('zoomed');
+    media.classList.remove('zoomed');
+    media.scrollTop = 0;
+    media.scrollLeft = 0;
+    img.src = a.relative_path;
+    img.alt = a.alt || a.purpose || '';
+    LB.querySelector('.alight-badge').hidden = !a.schematic;
+    LB.querySelector('.alight-meta').textContent = sampleLabel(a.sample) + ' · ' + (a.lesson || '') + ' · 历史场景图';
+    LB.querySelector('.alight-title').textContent = a.purpose || a.caption || a.asset_id;
+    LB.querySelector('.alight-detail').textContent = a.detail || a.caption || '';
+    LB.querySelector('.alight-count').textContent = (lbIndex + 1) + ' / ' + lbList.length;
+    LB.setAttribute('data-asset-id', a.asset_id);
+  }
+  function openLightbox(assetId, trigger) {
+    var a = get(assetId);
+    if (!a) return;
+    if (global.HH3 && global.HH3.stopAudio) global.HH3.stopAudio();
+    lbList = bySample(a.sample).filter(function (x) { return x.status === 'READY'; });
+    lbIndex = 0;
+    for (var i = 0; i < lbList.length; i++) {
+      if (lbList[i].asset_id === assetId) { lbIndex = i; break; }
+    }
+    if (!lbList.length) { lbList = [a]; lbIndex = 0; }
+    lbTrigger = trigger || null;
+    ensureLightbox();
+    renderLightbox();
+    LB.hidden = false;
+    document.body.classList.add('alight-open');
+    LB.querySelector('.alight-close').focus();
+  }
+  function closeLightbox() {
+    if (!LB || LB.hidden) return;
+    LB.hidden = true;
+    document.body.classList.remove('alight-open');
+    if (lbTrigger && lbTrigger.focus) lbTrigger.focus();
+  }
+  function stepLightbox(delta) {
+    if (!lbList.length) return;
+    lbIndex = (lbIndex + delta + lbList.length) % lbList.length;
+    renderLightbox();
   }
 
   /** 运行期审计：返回每个 asset_id 的真实加载状态，供测试与缺失报告使用 */
@@ -129,6 +244,8 @@
     bySample: bySample,
     mount: mount,
     mountAll: mountAll,
-    audit: audit
+    audit: audit,
+    openLightbox: openLightbox,
+    closeLightbox: closeLightbox
   };
 })(window);

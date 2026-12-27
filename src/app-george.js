@@ -582,7 +582,7 @@
       '<div class="card span-12 asset-gallery ' + esc(H.regOf(sampleKey).gallery) + '">' +
         '<div class="kicker"><span class="dot"></span>历史场景图廊 · 视觉辅助</div>' +
         '<h2>' + esc(H.regOf(sampleKey).tag) + ' · 历史场景图廊</h2>' +
-        '<p style="font-size:.84em">图片仅作情境辅助，不承载答题信息；缺失素材显示中性降级。</p>' +
+        '<p style="font-size:.84em">图片仅作情境辅助，不承载答题信息；<b>点击任意图片可放大观看，并阅读详细文字说明</b>，看完用自己的话讲一遍，记得更牢。</p>' +
         '<div class="gallery-grid">' + gallerySlots + '</div>' +
       '</div>';
 

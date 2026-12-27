@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
-# [OUTPUT]: 执行资产清单目录对应静态断言（样板目录编号与字母顺序对应、READY 与文件存在一致）与目录包样板 A—H 全开放下的三空间隔离、外置音频真实解码加载与二十课节点回归断言，退出码零表示全过，一表示失败
+# [OUTPUT]: 执行资产清单目录对应静态断言（样板目录编号与字母顺序对应、READY 与文件存在一致、detail 详细说明非空）与目录包样板 A—H 全开放下的三空间隔离、图廊点击放大层、外置音频真实解码加载与二十课节点回归断言，退出码零表示全过，一表示失败
 # [POS]: tests/ 的全量回归测试，供目录包主交付的全样板回归、外置音频真实可达与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
@@ -70,6 +70,8 @@ check('资产清单目录编号与样板字母一一对应且目录存在', not 
 check('资产清单 relative_path 由根目录/目录/目标文件名拼成', not _bad_path, _bad_path)
 check('资产清单 READY 与目标文件真实存在一致', not _bad_file, _bad_file)
 check('资产清单每个样板目录有提示词文件与README', not _bad_doc, _bad_doc)
+_bad_detail = [_a['asset_id'] for _a in _manifest['assets'] if not _a.get('detail') or len(_a['detail']) < int('40')]
+check('资产清单每条资产含详细文字说明detail', not _bad_detail, _bad_detail)
 
 time.sleep(1.0)
 ev("localStorage.clear();sessionStorage.clear()"); cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
@@ -107,11 +109,23 @@ for S in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']:
     check(f'样板{S} George空间无参考答案泄漏', len(leak) == 0, f'泄漏{len(leak)}')
     check(f'样板{S} 播客5幕', ev("document.querySelectorAll('#georgeSample .act-tab').length") == 5)
     check(f'样板{S} 费曼8题', ev("document.querySelectorAll('#georgeSample .fq-card').length") == 8)
-    # 样板A、B、C、D、E视觉资产全部READY；F/G/H图片待哥生成后转码
-    n_slots = ev("document.querySelectorAll('.asset-slot[data-asset-id]').length")
-    expect_ready = 0 if S in ('G', 'F', 'H') else n_slots
-    check(f'样板{S} 视觉资产READY数符合阶段', n_slots == 5 and ev("document.querySelectorAll('[data-asset-status=\"READY\"]').length") == expect_ready)
+    # 样板A—H视觉资产全部READY（图片预探测异步完成，先等待再断言）
+    wait_ready("(function(){var a=document.querySelectorAll('#georgeSample .asset-slot[data-asset-id]');return a.length > 0 && document.querySelectorAll('#georgeSample .asset-slot[data-asset-status=\"READY\"]').length === a.length})()")
+    n_slots = ev("document.querySelectorAll('#georgeSample .asset-slot[data-asset-id]').length")
+    check(f'样板{S} 视觉资产全部READY', n_slots == int('5') and ev("document.querySelectorAll('#georgeSample .asset-slot[data-asset-status=\"READY\"]').length") == n_slots)
     check(f'样板{S} 真实img无破图', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
+    # 历史场景图廊：点击第一张图片弹出放大层并显示标题与详细说明，点图放大细看，下一张切换，Esc 关闭
+    _first = ev("(function(){var s=document.querySelector('#georgeSample .asset-slot[data-asset-id]');return s?s.getAttribute('data-asset-id'):''})()")
+    ev("document.querySelector('#georgeSample .asset-slot[data-asset-id]').click()")
+    wait_ready("(function(){var i=document.querySelector('#assetLightbox .alight-img');return !!i && i.complete && i.naturalWidth>0})()")
+    _lb = ev("(function(){var lb=document.getElementById('assetLightbox');var a=window.HHAssets.get('%s');return {open:!!lb&&!lb.hidden&&document.body.classList.contains('alight-open'),id:lb?lb.getAttribute('data-asset-id'):'',title:lb?lb.querySelector('.alight-title').textContent:'',detail:lb?lb.querySelector('.alight-detail').textContent:'',img:lb?lb.querySelector('.alight-img').naturalWidth:0,badge:lb?!lb.querySelector('.alight-badge').hidden:false,count:lb?lb.querySelector('.alight-count').textContent:'',expTitle:a.purpose,expDetail:a.detail,expBadge:!!a.schematic}})()" % _first)
+    check(f'样板{S} 点击图廊图片弹出放大层并显示标题与详细说明', _lb['open'] and _lb['id'] == _first and _lb['title'] == _lb['expTitle'] and _lb['detail'] == _lb['expDetail'] and _lb['img'] > 0 and _lb['badge'] == _lb['expBadge'] and _lb['count'].startswith('1 /'), _lb)
+    ev("document.querySelector('#assetLightbox .alight-img').click()")
+    check(f'样板{S} 灯箱内再点图片切换放大细看', ev("document.querySelector('#assetLightbox .alight-media').classList.contains('zoomed')"))
+    ev("document.querySelector('#assetLightbox [data-alight-next]').click()")
+    check(f'样板{S} 灯箱下一张切换', ev("document.querySelector('#assetLightbox').getAttribute('data-asset-id')") != _first and ev("document.querySelector('#assetLightbox .alight-count').textContent").startswith('2 /'))
+    ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+    check(f'样板{S} 灯箱按Esc关闭且恢复页面滚动', ev("document.getElementById('assetLightbox').hidden") and not ev("document.body.classList.contains('alight-open')"))
     check(f'样板{S} 默认不自动播放', ev("document.getElementById('podStatus').textContent") == '就绪')
     # 一级/二级提示
     ev("document.querySelector('[data-hint=\"1\"]').click()")
@@ -360,6 +374,11 @@ ev("document.querySelector('.spacebtn[data-space=\"guide\"]').click()")
 time.sleep(float('0.3'))
 check('手机使用说明栏目可打开且无横向溢出', ev("document.getElementById('space-guide').classList.contains('active')") and '孩子怎么用' in ev("document.getElementById('space-guide').innerText") and '家长怎么用' in ev("document.getElementById('space-guide').innerText") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
 ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id]').click()")
+time.sleep(float('0.4'))
+check('手机灯箱不超出屏宽且关闭与翻页按钮触控达标', ev("(function(){var lb=document.getElementById('assetLightbox');if(!lb||lb.hidden)return false;var p=lb.querySelector('.alight-panel').getBoundingClientRect();var c=lb.querySelector('.alight-close').getBoundingClientRect();var b=lb.querySelector('[data-alight-next]').getBoundingClientRect();return p.left>=0&&p.right<=window.innerWidth&&p.bottom<=window.innerHeight+1&&c.height>=40&&b.height>=40&&b.right<=window.innerWidth})()") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
+ev("document.querySelector('#assetLightbox [data-alight-close]').click()")
+check('手机灯箱可关闭', ev("document.getElementById('assetLightbox').hidden"))
 ev("window.scrollTo(0,0)")
 ev("var n=Date.now(); window.HH3.rest.tick(n); window.HH3.rest.tick(n + window.HH3.rest.LIMIT_MS + 1000)")
 time.sleep(float('0.5'))

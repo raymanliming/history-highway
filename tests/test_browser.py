@@ -147,6 +147,19 @@ check('样板A视觉资产全部READY', n_slots > 0 and n_ready == n_slots, f'{n
 check('真实img全部加载', ev("document.querySelectorAll('img.asset-img').length") == n_slots)
 check('无破图img', ev("[].every.call(document.querySelectorAll('img.asset-img'), i=>i.complete && i.naturalWidth>0)"))
 
+# 历史场景图廊：点击图片弹出放大层显示标题与详细说明；下一张切换（示意图出徽标）、点图放大、Esc 关闭
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A01\"]').click()")
+wait_ready("(function(){var i=document.querySelector('#assetLightbox .alight-img');return !!i && i.complete && i.naturalWidth>0})()")
+check('图廊点击图片弹出放大层', ev("!!document.getElementById('assetLightbox') && !document.getElementById('assetLightbox').hidden && document.body.classList.contains('alight-open')"))
+check('灯箱显示标题与详细说明', ev("document.getElementById('assetLightbox').querySelector('.alight-title').textContent") == ev("window.HHAssets.get('A01').purpose") and ev("document.getElementById('assetLightbox').querySelector('.alight-detail').textContent") == ev("window.HHAssets.get('A01').detail") and len(ev("window.HHAssets.get('A01').detail") or '') >= int('40'))
+check('灯箱大图加载且非示意图不显徽标', ev("(function(){var i=document.querySelector('#assetLightbox .alight-img');return i.complete && i.naturalWidth>0 && document.querySelector('#assetLightbox .alight-badge').hidden})()"))
+ev("document.querySelector('#assetLightbox [data-alight-next]').click()")
+check('灯箱下一张切换到A02并显示示意图徽标', ev("document.getElementById('assetLightbox').getAttribute('data-asset-id')") == 'A02' and not ev("document.querySelector('#assetLightbox .alight-badge').hidden"))
+ev("document.querySelector('#assetLightbox .alight-img').click()")
+check('灯箱再点图片放大细看', ev("document.querySelector('#assetLightbox .alight-media').classList.contains('zoomed')"))
+ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
+check('灯箱按Esc关闭', ev("document.getElementById('assetLightbox').hidden") and not ev("document.body.classList.contains('alight-open')"))
+
 # 字号按钮组（初始 A 档，A− 禁用；A+ 逐级放大至 A++ 禁用；A− 逐级回落不越界）
 check('字号初始档位A且A-禁用',
       ev("document.getElementById('fontLabel').textContent") == 'A'
