@@ -399,7 +399,7 @@
       "schematic": false,
       "alt": "赤壁江面火攻夜战",
       "caption": "赤壁江面火攻夜战",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "E02",
@@ -414,7 +414,7 @@
       "schematic": true,
       "alt": "三国地理示意底图（纯地形无国界）",
       "caption": "三国地理示意底图（纯地形无国界）",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "E03",
@@ -429,7 +429,7 @@
       "schematic": false,
       "alt": "西晋末年迁徙队伍与车队",
       "caption": "西晋末年迁徙队伍与车队",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "E04",
@@ -444,7 +444,7 @@
       "schematic": false,
       "alt": "游牧与农耕集市互市交融",
       "caption": "游牧与农耕集市互市交融",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "E05",
@@ -459,7 +459,7 @@
       "schematic": false,
       "alt": "北魏洛阳多民族街景",
       "caption": "北魏洛阳多民族街景",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "F01",

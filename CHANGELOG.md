@@ -199,3 +199,9 @@
 - 内容核对：D01 稷下学宫诸子论辩、D02 汉代太学讲堂、D03 丝路驼队与僧人携经、D04 洛阳白马寺早期寺院、D05 云冈龙门石窟佛像与工匠，五张均与清单用途一致。
 - `assets/asset-manifest.json` D01—D05 状态改为 READY；`00_ASSET_MANIFEST.md` 与 04 目录 README 同步为 READY；`test_full.py` 阶段预期改为 A/B/C/D 全 READY、E/F/G/H 待生成。
 - 验证：全量 223/223、单文件 61/61、五道门禁全 PASS；目录包 assets/04_样板D_思想宗教线/ 已含五张 webp。
+
+## 2026-12-27 · 样板E（疆域民族线）视觉资产接入
+- 原图 E01—E05.jpeg（2496×1664）居中裁切为 16:9、缩放至 1600×900、WebP 质量 88，输出为清单读取的 `e01.webp`—`e05.webp`；原图保留备查。
+- 内容核对：E01 赤壁江面火攻夜战、E02 三国地理示意底图（纯地形无国界无文字，清单 schematic 为 true 运行时显示示意图标注）、E03 西晋末年迁徙队伍与车队、E04 游牧与农耕集市互市交融、E05 北魏洛阳多民族街景，五张均与清单用途一致。
+- `assets/asset-manifest.json` E01—E05 状态改为 READY；`00_ASSET_MANIFEST.md` 与 05 目录 README 同步为 READY；`test_full.py` 阶段预期改为 A/B/C/D/E 全 READY、F/G/H 待生成。
+- 验证：全量 223/223、单文件 61/61、五道门禁全 PASS；目录包 assets 下已含五张 webp。
