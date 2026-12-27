@@ -327,6 +327,8 @@ _idx = open(_pkg + '/index.html', encoding='utf-8').read()
 check('index.html 声明 manifest、图标与主题色', 'rel="manifest"' in _idx and 'rel="icon"' in _idx and 'rel="apple-touch-icon"' in _idx and 'name="theme-color"' in _idx)
 _sw = open(_pkg + '/sw.js', encoding='utf-8').read()
 check('sw.js 预缓存全部图标', all(('./icons/' + os.path.basename(i['src'])) in _sw for i in _icons))
+check('sw.js 缓存版本升级且导航请求网络优先', "var CACHE = 'hh3-v4'" in _sw and "mode === 'navigate'" in _sw and "cache: 'no-cache'" in _sw)
+check('index.html 注册 sw 时禁用 HTTP 缓存并监听新版本接管刷新', "updateViaCache: 'none'" in _idx and 'controllerchange' in _idx)
 
 # 手机竖屏适配（常见手机宽度模拟）：无横向溢出、顶栏压缩为单行工具条、触控目标达标、休息提醒不出屏
 MOBILE_W = int('390')
