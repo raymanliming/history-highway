@@ -324,7 +324,7 @@
       "schematic": false,
       "alt": "稷下学宫诸子论辩",
       "caption": "稷下学宫诸子论辩",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "D02",
@@ -339,7 +339,7 @@
       "schematic": false,
       "alt": "汉代太学讲堂",
       "caption": "汉代太学讲堂",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "D03",
@@ -354,7 +354,7 @@
       "schematic": false,
       "alt": "丝路驼队与僧人携经",
       "caption": "丝路驼队与僧人携经",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "D04",
@@ -369,7 +369,7 @@
       "schematic": false,
       "alt": "洛阳白马寺早期寺院",
       "caption": "洛阳白马寺早期寺院",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "D05",
@@ -384,7 +384,7 @@
       "schematic": false,
       "alt": "云冈龙门石窟佛像与工匠",
       "caption": "云冈龙门石窟佛像与工匠",
-      "status": "MISSING_ASSET"
+      "status": "READY"
     },
     {
       "asset_id": "E01",
