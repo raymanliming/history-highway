@@ -330,6 +330,47 @@ body.read-mode .step-text p{font-size:1.2em}
 .alight-btn:hover{border-color:var(--accent);color:var(--accent)}
 .alight-count{font-size:.82em;font-weight:800;color:var(--ink-soft)}
 body.alight-open{overflow:hidden}
+/* 灯箱「我讲了一遍」按钮：讲完点一下，记一枚看图印记 */
+.alight-say{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.alight-said{border:1.5px solid var(--accent);background:var(--accent);color:#fff;border-radius:12px;padding:9px 18px;font-size:.9em;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .15s,filter .15s}
+.alight-said:hover{transform:translateY(-1px);filter:brightness(1.05)}
+.alight-said.done{background:#2e7d4f;border-color:#2e7d4f;cursor:default}
+.alight-said.done:hover{transform:none;filter:none}
+.alight-say-tip{font-size:.78em;color:var(--ink-mute)}
+@media(prefers-reduced-motion:reduce){.alight-said{transition:none}}
+
+/* 探险通行证：里程与印章墙（奖励记分，只增不减） */
+.reward-pass{background:linear-gradient(180deg,#fffdf8,#faf4e8)}
+.pass-top{display:flex;gap:18px;align-items:stretch;flex-wrap:wrap;margin:10px 0 14px}
+.pass-mile{background:linear-gradient(135deg,#2c2620,#5a3b2c);color:#f7f1e6;border-radius:16px;padding:14px 20px;min-width:190px;display:flex;flex-direction:column;justify-content:center}
+.pass-mile b{font-family:var(--serif);font-size:2.2em;line-height:1.05;color:#ffd9a0}
+.pass-mile span{font-size:.9em;font-weight:800;letter-spacing:2px;color:#f7f1e6}
+.pass-mile small{font-size:.7em;color:#cbb89c;margin-top:4px}
+.pass-cur{flex:1;min-width:260px;background:var(--card-2);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.pass-cur-title{font-size:.8em;font-weight:800;color:var(--accent);margin-bottom:8px}
+.pass-stamps{display:flex;gap:10px;flex-wrap:wrap}
+.pass-stamp{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 10px;opacity:.72}
+.pass-stamp.on{opacity:1;border-color:rgba(180,75,52,.45);background:#fff8ee}
+.pass-stamp .ps-name{font-size:.8em;font-weight:800;color:var(--ink)}
+.pass-stamp .ps-prog{font-size:.72em;color:var(--ink-mute)}
+.pass-stamp.on .ps-prog{color:#2e7d4f;font-weight:800}
+.seal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1.5px dashed var(--line);background:#f3ece0;color:#b3a58f;font-family:var(--serif);font-weight:800;font-size:1em;line-height:1;flex:none;transition:transform .2s,background .2s,color .2s}
+.seal.on{background:linear-gradient(135deg,#c0442b,#9e3520);border:1.5px solid #8f2f1c;color:#fff7ea;box-shadow:0 4px 10px rgba(160,50,30,.28)}
+.seal.lit{animation:sealPop .5s ease}
+@keyframes sealPop{0%{transform:scale(.7) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+.pass-wall-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.82em;color:var(--ink-soft);margin:4px 0 8px}
+.pass-wall-head b{color:var(--ink)}
+.pass-wall{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pass-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
+.pass-group.cur{border-color:var(--accent);background:var(--accent-soft)}
+.pass-group .pg-name{font-size:.78em;font-weight:800;color:var(--ink);white-space:nowrap}
+.pass-group .pg-short{font-size:.72em;color:var(--ink-mute);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pass-group .pg-seals{display:flex;gap:5px}
+.pass-group .seal{width:28px;height:28px;font-size:.9em;border-radius:8px}
+.pass-note{font-size:.74em;color:var(--ink-mute);margin-top:10px}
+.reward-toast{position:fixed;right:24px;bottom:24px;z-index:10000;max-width:min(420px,calc(100vw - 32px));background:#2c2620;color:#fff7ea;border:1px solid rgba(255,217,160,.35);border-radius:14px;padding:12px 16px;font-size:.86em;font-weight:700;line-height:1.6;box-shadow:0 12px 30px rgba(20,14,10,.35);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.reward-toast.show{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.seal.lit{animation:none}.reward-toast{transition:none}}
 
 /* 手机竖屏（≤640px）：压缩吸顶顶栏、收窄页边距、放大触控目标、窄列竖排 */
 @media(max-width:640px){
@@ -403,4 +444,17 @@ body.alight-open{overflow:hidden}
   .alight-detail{font-size:.9em;line-height:1.8}
   .alight-btn{flex:1 1 auto;min-height:42px;padding:9px 10px}
   .alight-close{width:44px;height:44px}
+  .alight-said{min-height:42px;padding:9px 14px}
+  .pass-top{gap:10px}
+  .pass-mile{min-width:0;width:100%;flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 14px}
+  .pass-mile b{font-size:1.8em}
+  .pass-mile small{width:100%}
+  .pass-cur{min-width:0;width:100%;padding:10px 12px}
+  .pass-stamps{gap:8px}
+  .pass-stamp{flex:1 1 100%}
+  .pass-stamp .ps-prog{margin-left:auto}
+  .pass-wall{grid-template-columns:1fr}
+  .pass-group .pg-short{display:none}
+  .pass-group .pg-seals{margin-left:auto}
+  .reward-toast{left:12px;right:12px;bottom:12px;max-width:none}
 }

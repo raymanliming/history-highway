@@ -1,6 +1,6 @@
 /*
 [INPUT]: 依赖 window.HH3 核心层的 state/save/esc 与 window.HH_DATA.samples[k].knowledge 链、window.HH_DATA.knowledgeNodes
-[OUTPUT]: 向 window.HH3 挂载 renderNetwork()：课次链节点、因果边标签、节点详情与家长评定掌握状态（kn_<节点ID> 写入 hh3_state_v1）
+[OUTPUT]: 向 window.HH3 挂载 renderNetwork()：课次链节点、因果边标签、节点详情与家长评定掌握状态（kn_<节点ID> 写入 hh3_state_v1）；孩子点击节点时调用 HH3.reward.act('node')，家长掌握评定不发里程
 [POS]: src/ 的知识网络空间唯一渲染器；节点按课次级 ID 跨样板共享，掌握状态只由家长点击评定
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -73,7 +73,11 @@
       });
     }
     host.querySelectorAll('.kn-node').forEach(function (el) {
-      el.addEventListener('click', function () { showDetail(el.getAttribute('data-node')); });
+      el.addEventListener('click', function () {
+        var id = el.getAttribute('data-node');
+        if (H.reward) H.reward.act('node', sampleKey, id);
+        showDetail(id);
+      });
     });
     showDetail(chain[0]);
   }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 backups 下的基线视觉工作副本、根目录样式表、data/content.js、data/audio-map.json、data/audio/*.mp3、assets/ 资产清单与管理器、assets/pwa/ 图标源
 # [OUTPUT]: 生成目录包 HISTORY_HIGHWAY_3.0/ 或 --single 单文件 HISTORY_HIGHWAY_3.0.html，按 STAGE 注入已开放样板、课次级知识节点、注音表与音频；目录包另含 manifest 图标声明、icons/ 图标与 sw.js 预缓存清单；页面含三空间与使用说明栏目
-# [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物；按 APP_FILES 顺序拼接六个 app-*.js 模块
+# [POS]: src/ 的唯一构建入口，目录包为主交付（音频外置、按需加载），单文件为备份产物；按 APP_FILES 顺序拼接七个 app-*.js 模块
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """组装 HISTORY HIGHWAY 3.0：目录包 + PWA 为主交付，--single 生成单文件备份。"""
 import argparse, json, os, base64, shutil
@@ -21,7 +21,7 @@ css = base[style_start + len('<style>'):style_end - len('</style>')]
 css += '\n' + open('style-3.0.css', encoding='utf-8').read()
 content_js = open('data/content.js', encoding='utf-8').read()
 registry_js = open('data/registry.js', encoding='utf-8').read()
-APP_FILES = ['src/app-3.0.js', 'src/app-pin.js', 'src/app-george.js', 'src/app-parent.js', 'src/app-network.js', 'src/app-boot.js']
+APP_FILES = ['src/app-3.0.js', 'src/app-reward.js', 'src/app-pin.js', 'src/app-george.js', 'src/app-parent.js', 'src/app-network.js', 'src/app-boot.js']
 app_js = '\n'.join(open(p, encoding='utf-8').read() for p in APP_FILES)
 pinyin_terms = json.load(open('data/pinyin-map.json', encoding='utf-8'))['terms']
 pinyin_json = json.dumps(pinyin_terms, ensure_ascii=False, separators=(',', ':'))
@@ -72,6 +72,7 @@ GEORGE = '''<section class="space active" id="space-george"><div class="wrap"><d
     <div class="sample-pick" id="georgePick"></div>
     <div id="resumeBox" class="resume-box"></div>
   </div>
+  <div class="card span-12 reward-pass" id="rewardPass"></div>
   <div id="georgeSample" class="span-12" style="display:contents"></div>
 </div></div></section>'''
 
@@ -159,6 +160,7 @@ GUIDE = '''<section class="space" id="space-guide"><div class="wrap"><div class=
       <li><b>自己讲</b>：对着费曼问题用自己的话讲一遍，不会的词点拼音听读音，再点「我会了 / 还需再练」记录。</li>
       <li><b>看连接</b>：到知识网络空间点本课节点，说清「前因是什么、后果是什么」，请家长评定掌握状态。</li>
     </ol>
+    <p class="guide-tip">探险通行证：George 空间顶部的通行证卡片记录你的里程与印章。听完一幕、图廊里讲一遍、费曼题完成自评、点开知识节点，每种行为第一次完成才计里程；集齐四枚印章点亮「公路通关」。只增不减，没有扣分，也没有倒计时。</p>
     <p class="guide-tip">连续学习满二十分钟，屏幕下方会提醒休息五分钟；切走标签页的时间不计入学习时长。</p>
   </div>
   <div class="card span-6"><div class="kicker"><span class="dot"></span>家长怎么用 · 陪练空间与知识网络</div>

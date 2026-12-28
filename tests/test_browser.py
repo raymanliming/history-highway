@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取命令行 HTML 文件名与样板代号，访问 file:// 页面
-# [OUTPUT]: 执行三空间与隔离断言（含样板A真实WebP加载校验与字号按钮组边界校验），退出码 0 表示全过，1 表示存在失败项
+# [OUTPUT]: 执行三空间与隔离断言（含样板A真实WebP加载校验、探险通行证奖励记分校验与字号按钮组边界校验），退出码 0 表示全过，1 表示存在失败项
 # [POS]: tests/ 的单样板浏览器交互测试，验证 George 空间零答案泄漏、播客控件、家长 PIN 门槛与进度持久化
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """真实浏览器交互测试（Chrome DevTools Protocol）。
@@ -159,6 +159,41 @@ ev("document.querySelector('#assetLightbox .alight-img').click()")
 check('灯箱再点图片放大细看', ev("document.querySelector('#assetLightbox .alight-media').classList.contains('zoomed')"))
 ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))")
 check('灯箱按Esc关闭', ev("document.getElementById('assetLightbox').hidden") and not ev("document.body.classList.contains('alight-open')"))
+
+# 奖励记分系统：探险通行证、里程、印章、灯箱「我讲了一遍」与持久化（T22—T37）
+check('奖励：通行证卡片位于George空间顶部且含里程与40枚印章墙', ev("(function(){var p=document.getElementById('rewardPass');var g=document.getElementById('space-george');if(!p||!g.contains(p))return false;var gm=document.getElementById('georgeSample');return !!(p.compareDocumentPosition(gm)&4)&&p.innerText.indexOf('探险通行证')>=0&&p.querySelectorAll('.pass-wall .seal').length===40&&p.querySelectorAll('.pass-group').length===8&&p.querySelectorAll('.pass-cur .seal').length===5})()"))
+check('奖励：费曼自评与点开节点已计里程15', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('15') and ev("document.querySelector('#rewardPass #passMileage').textContent") == '15')
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A01\"]').click()")
+wait_ready("(function(){var lb=document.getElementById('assetLightbox');return !!lb&&!lb.hidden&&lb.getAttribute('data-asset-id')==='A01'})()")
+check('奖励：灯箱出现我讲了一遍按钮', ev("(function(){var b=document.querySelector('#assetLightbox [data-alight-said]');return !!b&&b.textContent==='我讲了一遍'})()"))
+ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+check('奖励：点我讲了一遍+5里程并toast提示', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('20') and ev("(function(){var t=document.getElementById('rewardToast');return !!t&&t.classList.contains('show')&&t.textContent.indexOf('＋5 里程')>=0})()") and ev("document.querySelector('#assetLightbox [data-alight-said]').textContent") == '✓ 我讲过了')
+ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+check('奖励：重复点击我讲了一遍不叠加', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('20'))
+ev("document.querySelector('#assetLightbox [data-alight-close]').click()")
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+for _nid in ['K_L04', 'K_L05', 'K_L09', 'K_L06']:
+    ev("document.querySelector('#networkSample .kn-node[data-node=\"%s\"]').click()" % _nid)
+check('奖励：样板A节点全点开得连因果章且重复节点不叠加', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('35') and ev("window.HH3.reward.stamps('A').node"))
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+for _fqid in ['A_F2', 'A_F3', 'A_F4', 'A_F5', 'A_F6', 'A_F7', 'A_F8']:
+    ev("document.querySelector('#georgeSample .fq-card [data-fq=\"%s\"][data-rate-val=\"got\"]').click()" % _fqid)
+check('奖励：8题费曼全部自评得开口章', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('105') and ev("window.HH3.reward.stamps('A').fq"))
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A02\"]').click()")
+wait_ready("(function(){var lb=document.getElementById('assetLightbox');return !!lb&&!lb.hidden&&lb.getAttribute('data-asset-id')==='A02'})()")
+for _k in range(int('4')):
+    ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+    if _k < int('3'):
+        ev("document.querySelector('#assetLightbox [data-alight-next]').click()")
+ev("document.querySelector('#assetLightbox [data-alight-close]').click()")
+check('奖励：5张图全讲一遍得看图讲述者章', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('125') and ev("window.HH3.reward.stamps('A').image"))
+for _ai in ['0', '1', '2', '3', '4']:
+    ev("document.querySelector('#georgeSample .act-tab[data-act=\"%s\"]').click()" % _ai)
+    ev("document.querySelector('#georgeSample [data-pod=\"step\"]').click()")
+    ev("(function(){var g=document.getElementById('stepPanel');while(!g.querySelector('[data-step=\"finish\"]')){g.querySelector('[data-step=\"next\"]').click();}g.querySelector('[data-step=\"finish\"]').click();g.querySelector('[data-step=\"exit\"]').click();})()")
+check('奖励：5幕听完集齐4章触发公路通关+50总里程225', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('225') and ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).pass.A") == 1 and ev("document.querySelectorAll('#rewardPass .pass-cur .seal.on').length") == int('5') and ev("document.querySelectorAll('#rewardPass .pass-wall .seal.on').length") == int('5'))
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+check('奖励：刷新后里程与印章保留', ev("document.querySelector('#rewardPass #passMileage').textContent") == '225' and ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('225') and ev("document.querySelectorAll('#rewardPass .pass-wall .seal.on').length") == int('5'))
 
 # 字号按钮组（初始 A 档，A− 禁用；A+ 逐级放大至 A++ 禁用；A− 逐级回落不越界）
 check('字号初始档位A且A-禁用',

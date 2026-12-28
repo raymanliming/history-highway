@@ -1,5 +1,5 @@
 /*
-[INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与偏好）、浏览器 Audio/speechSynthesis 接口；通过 window.HH3 命名空间与 app-pin / app-george / app-parent / app-network / app-boot 协作
+[INPUT]: 读取全局 window.HH_DATA / window.HH_AUDIO 与 window.HHAssets，访问 localStorage（进度与偏好）、浏览器 Audio/speechSynthesis 接口；通过 window.HH3 命名空间与 app-reward / app-pin / app-george / app-parent / app-network / app-boot 协作
 [OUTPUT]: 核心层：状态与进度持久化（hh3_state_v1）、音频播放状态机（real/tts 降级）、段落聚光灯与只听模式基础能力（hh3_spot_v1）、连续学习休息提醒（二十分钟提醒 / 五分钟休息）、注册表与四空间切换（含静态使用说明栏目）、渲染分发与 start() 启动入口
 [POS]: src/ 前端交互核心，由 build_3.0.py 按 APP_FILES 顺序拼接进产物；各空间模块向 window.HH3 挂载 renderGeorge / renderParent / renderNetwork / initPin 后由 app-boot.js 调用 start()
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -280,6 +280,7 @@
     state.sample = k; save();
     syncPickers(k);
     ['george', 'parent', 'network'].forEach(function (name) { renderSpace(name, k); });
+    if (H.reward) H.reward.refresh();
   }
   // ---------- 空间切换（切换时按当前样板同步渲染目标空间） ----------
   function switchSpace(name) {
@@ -324,6 +325,7 @@
     renderSpace('george', k0);
     renderSpace('network', k0);
     if (H.isParentUnlocked && H.isParentUnlocked()) renderSpace('parent', k0);
+    if (H.reward) H.reward.refresh();
   }
 
   H.D = D; H.AUDIO = AUDIO; H.ASSETS = ASSETS;

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # [INPUT]: 依赖 websocket-client 驱动本机 Chrome CDP，读取目录包 HISTORY_HIGHWAY_3.0/index.html，访问 file:// 页面
-# [OUTPUT]: 执行资产清单目录对应静态断言（样板目录编号与字母顺序对应、READY 与文件存在一致、detail 详细说明非空）与目录包样板 A—H 全开放下的三空间隔离、图廊点击放大层、外置音频真实解码加载与二十课节点回归断言，退出码零表示全过，一表示失败
+# [OUTPUT]: 执行资产清单目录对应静态断言（样板目录编号与字母顺序对应、READY 与文件存在一致、detail 详细说明非空）与目录包样板 A—H 全开放下的三空间隔离、图廊点击放大层、外置音频真实解码加载、二十课节点与探险通行证奖励记分回归断言，退出码零表示全过，一表示失败
 # [POS]: tests/ 的全量回归测试，供目录包主交付的全样板回归、外置音频真实可达与 2.0 功能保留验证调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """3.0 全量功能与回归测试（真实 Chrome CDP）。"""
@@ -247,6 +247,60 @@ check('本幕完成显示庆祝与下一幕', '闯关完成' in ev("document.get
 ev("document.querySelector('#stepPanel [data-step=\"exit\"]').click()")
 check('退出闯关恢复分幕视图', ev("!document.querySelector('#georgeSample .pod-player').classList.contains('step-on')") and ev("getComputedStyle(document.querySelector('#georgeSample .act-tabs')).display") != 'none' and ev("document.getElementById('stepPanel').hidden") and ev("document.querySelector('#georgeSample [data-pod=\"step\"]').textContent") == '单步闯关')
 
+# 奖励记分系统：探险通行证、里程、印章、灯箱「我讲了一遍」、toast 与持久化（T22—T37）
+_rw = ev("JSON.parse(localStorage.getItem('hh3_reward_v1')||'null')")
+check('奖励：单步本幕完成记听路里程+10', bool(_rw) and _rw.get('mileage') == int('10') and _rw.get('listen', {}).get('A', {}).get('0') == 1, _rw)
+check('奖励：通行证卡片位于George空间顶部且含40枚印章墙', ev("(function(){var p=document.getElementById('rewardPass');var g=document.getElementById('space-george');if(!p||!g.contains(p))return false;var gm=document.getElementById('georgeSample');return !!(p.compareDocumentPosition(gm)&4)&&p.innerText.indexOf('探险通行证')>=0&&p.querySelectorAll('.pass-wall .seal').length===40&&p.querySelectorAll('.pass-group').length===8&&p.querySelectorAll('.pass-cur .seal').length===5})()"))
+check('奖励：通行证显示当前样板与里程10', ev("document.querySelector('#rewardPass #passMileage').textContent") == '10' and '样板 A' in ev("document.querySelector('#rewardPass .pass-cur-title').textContent"))
+ev("document.querySelector('#georgeSample .fq-card [data-fq=\"A_F1\"][data-rate-val=\"again\"]').click()")
+check('奖励：费曼自评首次+10里程且toast提示', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('20') and ev("(function(){var t=document.getElementById('rewardToast');return !!t&&t.classList.contains('show')&&t.textContent.indexOf('＋10 里程')>=0})()"))
+ev("document.querySelector('#georgeSample .fq-card [data-fq=\"A_F1\"][data-rate-val=\"got\"]').click()")
+check('奖励：同题再次自评不叠加不扣分', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('20'))
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A01\"]').click()")
+wait_ready("(function(){var lb=document.getElementById('assetLightbox');return !!lb&&!lb.hidden&&lb.getAttribute('data-asset-id')==='A01'})()")
+check('奖励：灯箱出现我讲了一遍按钮且初始未讲', ev("(function(){var b=document.querySelector('#assetLightbox [data-alight-said]');return !!b&&b.textContent==='我讲了一遍'&&b.getAttribute('aria-pressed')==='false'})()"))
+ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+check('奖励：灯箱点我讲了一遍+5里程并标记已讲', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('25') and ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).image.A.A01") == 1 and ev("(function(){var b=document.querySelector('#assetLightbox [data-alight-said]');return b.textContent==='✓ 我讲过了'&&b.getAttribute('aria-pressed')==='true'&&b.classList.contains('done')})()"))
+ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+check('奖励：同图再次点击不叠加里程', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('25'))
+ev("document.querySelector('#assetLightbox [data-alight-next]').click()")
+check('奖励：灯箱翻到下一张按钮重置为未讲', ev("document.getElementById('assetLightbox').getAttribute('data-asset-id')") == 'A02' and ev("document.querySelector('#assetLightbox [data-alight-said]').textContent") == '我讲了一遍')
+ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+check('奖励：第二张图讲一遍再+5里程', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('30'))
+ev("document.querySelector('#assetLightbox [data-alight-close]').click()")
+ev("document.querySelector('.spacebtn[data-space=\"network\"]').click()")
+ev("document.querySelector('#networkPick [data-sample=\"A\"]').click()")
+ev("document.querySelector('#networkSample [data-m=\"4\"]').click()")
+check('奖励：家长掌握评定不发里程', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('30'))
+for _nid in ['K_L04', 'K_L05', 'K_L06', 'K_L09']:
+    ev("document.querySelector('#networkSample .kn-node[data-node=\"%s\"]').click()" % _nid)
+check('奖励：点开本样板4个节点各+5得连因果章', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('50') and ev("window.HH3.reward.stamps('A').node") and not ev("window.HH3.reward.stamps('A').pass"))
+check('奖励：印章墙点亮样板A连因果章', ev("!!document.querySelector('#rewardPass .pass-group[data-sample=\"A\"] .seal.on[data-stamp=\"node\"]')"))
+ev("document.querySelector('.spacebtn[data-space=\"george\"]').click()")
+ev("document.querySelector('#georgePick [data-sample=\"A\"]').click()")
+for _fqid in ['A_F2', 'A_F3', 'A_F4', 'A_F5', 'A_F6', 'A_F7', 'A_F8']:
+    ev("document.querySelector('#georgeSample .fq-card [data-fq=\"%s\"][data-rate-val=\"got\"]').click()" % _fqid)
+wait_ready("(function(){var a=document.querySelectorAll('#georgeSample .asset-slot[data-asset-id]');return a.length===5&&document.querySelectorAll('#georgeSample .asset-slot[data-asset-status=\"READY\"]').length===5})()")
+ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A03\"]').click()")
+wait_ready("(function(){var lb=document.getElementById('assetLightbox');return !!lb&&!lb.hidden&&lb.getAttribute('data-asset-id')==='A03'})()")
+for _k in range(int('3')):
+    ev("document.querySelector('#assetLightbox [data-alight-said]').click()")
+    if _k < int('2'):
+        ev("document.querySelector('#assetLightbox [data-alight-next]').click()")
+ev("document.querySelector('#assetLightbox [data-alight-close]').click()")
+check('奖励：5张图都讲一遍得看图讲述者章', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('135') and ev("window.HH3.reward.stamps('A').image") and ev("window.HH3.reward.stamps('A').fq"))
+for _ai in ['1', '2', '3', '4']:
+    ev("document.querySelector('#georgeSample .act-tab[data-act=\"%s\"]').click()" % _ai)
+    ev("document.querySelector('#georgeSample [data-pod=\"step\"]').click()")
+    ev("(function(){var g=document.getElementById('stepPanel');while(!g.querySelector('[data-step=\"finish\"]')){g.querySelector('[data-step=\"next\"]').click();}g.querySelector('[data-step=\"finish\"]').click();g.querySelector('[data-step=\"exit\"]').click();})()")
+check('奖励：集齐4枚印章点亮公路通关并+50里程', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('225') and ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).pass.A") == 1 and ev("window.HH3.reward.stamps('A').pass"))
+check('奖励：当前样板5枚印章全亮且印章墙点亮5枚', ev("document.querySelectorAll('#rewardPass .pass-cur .seal.on').length") == int('5') and ev("document.querySelector('#rewardPass #passMileage').textContent") == '225' and ev("document.querySelectorAll('#rewardPass .pass-wall .seal.on').length") == int('5'))
+check('奖励：公路通关toast提示', ev("(function(){var t=document.getElementById('rewardToast');return !!t&&t.classList.contains('show')&&t.textContent.indexOf('公路通关')>=0})()"))
+ev("document.querySelector('#georgeSample .fq-card [data-fq=\"A_F8\"][data-rate-val=\"again\"]').click()")
+check('奖励：已计过的行为再点不叠加里程', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('225'))
+cmd('Page.reload'); wait_ready("document.querySelectorAll('#georgeSample .act-tab').length === 5")
+check('奖励：刷新后里程与印章保留', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('225') and ev("document.querySelector('#rewardPass #passMileage').textContent") == '225' and ev("document.querySelectorAll('#rewardPass .pass-cur .seal.on').length") == int('5'))
+
 # 连续学习休息提醒（累计到点提醒、休息倒计时、欢迎回来）
 check('休息提醒初始隐藏', ev("!!document.getElementById('restBanner') && !document.getElementById('restBanner').classList.contains('show')"))
 ev("window.HH3.rest.tick(window.HH3.rest.now() + window.HH3.rest.LIMIT_MS + 1000)")
@@ -357,6 +411,7 @@ check('手机顶栏高度不超过100px', ev("document.querySelector('.topbar').
 check('手机顶栏工具按钮单行且触控高度达标', ev("(function(){var t=document.querySelectorAll('.tools .tbtn');var y=t[0].getBoundingClientRect().top;return t.length>=5&&[].every.call(t,function(b){var r=b.getBoundingClientRect();return Math.abs(r.top-y)<2&&r.right<=window.innerWidth&&r.height>=36})})()"))
 check('手机播放控制按钮触控高度达标', ev("(function(){var v=[].filter.call(document.querySelectorAll('#georgeSample .pod-btn'),function(b){return b.getBoundingClientRect().height>0});return v.length>=5&&v.every(function(b){return b.getBoundingClientRect().height>=40})})()"))
 check('手机样板选择卡占满行宽', ev("(function(){var p=document.querySelector('#georgePick .pick');return p.getBoundingClientRect().width >= window.innerWidth - 60})()"))
+check('手机通行证卡片不出屏且印章墙单列完整', ev("(function(){var p=document.getElementById('rewardPass');if(!p)return false;var r=p.getBoundingClientRect();var g=p.querySelector('.pass-group');return r.height>0&&r.left>=0&&r.right<=window.innerWidth&&p.querySelectorAll('.pass-wall .seal').length===40&&p.querySelectorAll('.pass-cur .seal').length===5&&g.getBoundingClientRect().width>window.innerWidth/2})()") and ev("document.documentElement.scrollWidth <= window.innerWidth"))
 ev("document.querySelector('#georgeSample .act-tab[data-act=\"1\"]').click()")
 ev("document.querySelector('#georgeSample .act-tab[data-act=\"0\"]').click()")
 ev("document.querySelector('#georgeSample [data-pod=\"step\"]').click()")

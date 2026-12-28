@@ -1,6 +1,6 @@
 /*
 [INPUT]: 读取全局 window.HH_ASSET_MANIFEST 资产清单、调用方声明的 data-asset-id DOM 插槽，以及 window.HH_DATA.registry 与 window.HH3.stopAudio
-[OUTPUT]: 暴露全局 window.HHAssets（get/all/bySample/mount/mountAll/audit/openLightbox/closeLightbox），预探测成功后插入图片并绑定点击放大，失败时渲染中性降级
+[OUTPUT]: 暴露全局 window.HHAssets（get/all/bySample/mount/mountAll/audit/openLightbox/closeLightbox），预探测成功后插入图片并绑定点击放大，失败时渲染中性降级；灯箱说明下方「我讲了一遍」按钮调用 window.HH3.reward.act('image')，已讲图片显示「✓ 我讲过了」
 [POS]: assets/ 的唯一视觉资产运行时入口，被 build_3.0.py 内嵌进单文件 HTML，保证无破图、示意图标注与图廊大图说明弹层
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -134,6 +134,10 @@
           '<h3 class="alight-title"></h3>' +
           '<p class="alight-detail"></p>' +
           '<p class="alight-cue">看图记：先说画面里有什么，再说它说明了什么。</p>' +
+          '<div class="alight-say">' +
+            '<button type="button" class="alight-said" data-alight-said aria-pressed="false">我讲了一遍</button>' +
+            '<span class="alight-say-tip">讲完点一下，记一枚看图印记</span>' +
+          '</div>' +
           '<div class="alight-nav">' +
             '<button type="button" class="alight-btn" data-alight-prev>← 上一张</button>' +
             '<span class="alight-count"></span>' +
@@ -147,6 +151,12 @@
     });
     LB.querySelector('[data-alight-prev]').addEventListener('click', function () { stepLightbox(-1); });
     LB.querySelector('[data-alight-next]').addEventListener('click', function () { stepLightbox(1); });
+    LB.querySelector('[data-alight-said]').addEventListener('click', function () {
+      var a = lbList[lbIndex];
+      if (!a) return;
+      if (global.HH3 && global.HH3.reward) global.HH3.reward.act('image', a.sample, a.asset_id);
+      syncSaid(a);
+    });
     LB.querySelector('.alight-img').addEventListener('click', function () {
       this.classList.toggle('zoomed');
       this.parentNode.classList.toggle('zoomed');
@@ -176,6 +186,16 @@
     LB.querySelector('.alight-detail').textContent = a.detail || a.caption || '';
     LB.querySelector('.alight-count').textContent = (lbIndex + 1) + ' / ' + lbList.length;
     LB.setAttribute('data-asset-id', a.asset_id);
+    syncSaid(a);
+  }
+  /** 「我讲了一遍」按钮状态：已记看图印记的图片显示「✓ 我讲过了」 */
+  function syncSaid(a) {
+    var btn = LB.querySelector('[data-alight-said]');
+    if (!btn) return;
+    var done = !!(global.HH3 && global.HH3.reward && global.HH3.reward.has('image', a.sample, a.asset_id));
+    btn.classList.toggle('done', done);
+    btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+    btn.textContent = done ? '✓ 我讲过了' : '我讲了一遍';
   }
   function openLightbox(assetId, trigger) {
     var a = get(assetId);

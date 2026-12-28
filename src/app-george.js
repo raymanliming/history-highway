@@ -1,6 +1,6 @@
 /*
 [INPUT]: 依赖 window.HH3 核心层的 state/save/esc、音频引擎、聚光灯与 selectSample；依赖 window.HH_DATA.pinyin 注音表与 window.HHAssets 挂载视觉资产
-[OUTPUT]: 向 window.HH3 挂载 renderGeorge()：播客分幕播放条与连播、阅读尺（hh3_ruler_v1 持久化，当前行横带跟随朗读段落并可点行或 ▲▼ 换行）、单步闯关（一幕逐段显示，听完再下一步）、费曼提示与自评、实验、双译与微材料题、生僻字注音 ruby（点击朗读）、继续上次学习入口（state.last）
+[OUTPUT]: 向 window.HH3 挂载 renderGeorge()：播客分幕播放条与连播、阅读尺（hh3_ruler_v1 持久化，当前行横带跟随朗读段落并可点行或 ▲▼ 换行）、单步闯关（一幕逐段显示，听完再下一步）、费曼提示与自评、实验、双译与微材料题、生僻字注音 ruby（点击朗读）、继续上次学习入口（state.last）；连播或单步本幕完成时调用 HH3.reward.act('listen')，费曼自评时调用 HH3.reward.act('fq')
 [POS]: src/ 的 George 学习空间唯一渲染器；不渲染参考答案与家长讲稿，注音只作用于本空间文本，位置记录随 hh3_state_v1 持久化
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -275,7 +275,7 @@
     var nextBtn = panel.querySelector('[data-step="next"]');
     if (nextBtn) nextBtn.addEventListener('click', function () { H.stopAudio(); step.i++; renderStep(root, sampleKey); });
     var finBtn = panel.querySelector('[data-step="finish"]');
-    if (finBtn) finBtn.addEventListener('click', function () { H.stopAudio(); renderStepDone(root, sampleKey); });
+    if (finBtn) finBtn.addEventListener('click', function () { H.stopAudio(); if (H.reward) H.reward.act('listen', sampleKey, step.act); renderStepDone(root, sampleKey); });
     panel.querySelector('[data-step="exit"]').addEventListener('click', function () { exitStep(root); });
     recordLast(sampleKey, step.act, step.i);
   }
@@ -473,7 +473,11 @@
       var paras = root.querySelectorAll('.act-panel[data-act="' + ai + '"] .act-text p');
       root.querySelector('#podStatus').textContent = '第' + (ai + 1) + '幕';
       function stepPar(pi) {
-        if (pi >= act.paragraphs.length) { stepAct(ai + 1); return; }
+        if (pi >= act.paragraphs.length) {
+          if (H.reward) H.reward.act('listen', sampleKey, ai);
+          stepAct(ai + 1);
+          return;
+        }
         var p = paras[pi];
         var id = act.audioId + '_P' + pi;
         // 先播放（内部 stopAudio 清高亮），再高亮当前段，避免被自身清除
@@ -601,6 +605,7 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-fq'), v = b.getAttribute('data-rate-val');
         state['fq_' + id] = v; H.save();
+        if (H.reward) H.reward.act('fq', sampleKey, id);
         b.parentNode.querySelectorAll('.rate-btn').forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
       });
