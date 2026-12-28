@@ -162,6 +162,8 @@ check('灯箱按Esc关闭', ev("document.getElementById('assetLightbox').hidden"
 
 # 奖励记分系统：探险通行证、里程、印章、灯箱「我讲了一遍」与持久化（T22—T37）
 check('奖励：通行证卡片位于George空间顶部且含里程与40枚印章墙', ev("(function(){var p=document.getElementById('rewardPass');var g=document.getElementById('space-george');if(!p||!g.contains(p))return false;var gm=document.getElementById('georgeSample');return !!(p.compareDocumentPosition(gm)&4)&&p.innerText.indexOf('探险通行证')>=0&&p.querySelectorAll('.pass-wall .seal').length===40&&p.querySelectorAll('.pass-group').length===8&&p.querySelectorAll('.pass-cur .seal').length===5})()"))
+wait_ready("document.querySelectorAll('#rewardPass .seal.has-medal').length === 45 && [].every.call(document.querySelectorAll('#rewardPass .seal-medal'),function(i){return i.complete&&i.naturalWidth>0})")
+check('奖励：五枚勋章图全部加载且回退单字印章隐藏', ev("document.querySelectorAll('#rewardPass .pass-cur .seal.has-medal .seal-medal').length") == int('5') and ev("document.querySelectorAll('#rewardPass .pass-wall .seal.has-medal').length") == int('40') and ev("[].every.call(document.querySelectorAll('#rewardPass .seal-medal'),function(i){return i.complete&&i.naturalWidth>0})") and ev("getComputedStyle(document.querySelector('#rewardPass .pass-cur .seal .seal-char')).display") == 'none')
 check('奖励：费曼自评与点开节点已计里程15', ev("JSON.parse(localStorage.getItem('hh3_reward_v1')).mileage") == int('15') and ev("document.querySelector('#rewardPass #passMileage').textContent") == '15')
 ev("document.querySelector('#georgeSample .asset-slot[data-asset-id=\"A01\"]').click()")
 wait_ready("(function(){var lb=document.getElementById('assetLightbox');return !!lb&&!lb.hidden&&lb.getAttribute('data-asset-id')==='A01'})()")

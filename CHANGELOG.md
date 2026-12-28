@@ -226,3 +226,11 @@
 - **样式与文案**：`style-3.0.css` 追加通行证、印章墙、toast、灯箱按钮的桌面与手机端样式及 reduced-motion 规则；`build_3.0.py` GUIDE 孩子步骤补通行证说明；`src/CLAUDE.md`、`assets/CLAUDE.md`、根 `CLAUDE.md`、`DESIGN_DECISIONS.md`（T31—T37 待定）同步。
 - 测试加固：`test_full.py` 新增 19 条奖励断言与 1 条手机通行证断言，`test_browser.py` 新增 10 条单文件奖励断言。
 - 验证：全量 278/278、单文件 77/77、五道门禁全 PASS。
+
+## 2026-12-28 · 探险通行证勋章图片接入（T38—T39）
+- **勋章源图**：Gemini 生成五枚透明底勋章（听路/看图讲述者/开口/连因果/公路通关），裁去透明边、统一居中到 256px 方形画布，转 WebP 质量 90，输出 `assets/medals/medal-listen.webp`、`medal-image.webp`、`medal-fq.webp`、`medal-node.webp`、`medal-pass.webp`（约 12—15KB 一张）；五字「听讲说连通」逐枚核对笔画正确。
+- **渲染**：`app-reward.js` 的 `sealHTML` 在 `.seal` 内渲染勋章图与单字回退层；图片 `onload` 给 `.seal` 加 `has-medal` 隐藏单字；未点亮态灰度降透明，点亮态全彩加轻投影；图片加载失败时保留原红底单字印章。
+- **文案与构建**：可见文案「印章」统一改称「勋章」（全部勋章墙、枚勋章、勋章点亮、集齐前四枚勋章、使用说明）；`build_3.0.py` 把 `assets/medals/` 五枚复制进目录包 `assets/medals/` 并写入 `sw.js` 预缓存清单（缓存版本仍为 hh3-v4）。
+- 文档：根 `CLAUDE.md`、`src/CLAUDE.md`、`tests/CLAUDE.md`、`DESIGN_DECISIONS.md`（新增 T38、T39 待定）同步。
+- 测试加固：`test_full.py` 新增 2 条（勋章图加载与回退隐藏、sw.js 预缓存与包内勋章文件），`test_browser.py` 新增 1 条。
+- 验证：全量 280/280、单文件 78/78、五道门禁全 PASS。

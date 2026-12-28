@@ -1,6 +1,6 @@
 /*
-[INPUT]: 依赖 window.HH3 核心层的 D/ASSETS/esc/curSample/regOf 与 localStorage（键 hh3_reward_v1）；依赖 window.HHAssets.bySample 读取每样板 READY 图廊资产
-[OUTPUT]: 向 window.HH3 挂载 reward（LS/state/has/act/stamps/progress/refresh/toast）：五类学习行为首次完成计里程（听完一幕、灯箱我讲了一遍、费曼自评、点开知识节点、集齐四章公路通关），在 #rewardPass 渲染探险通行证（总里程、当前样板五枚印章进度、八条公路四十枚印章墙），达成时右下角轻量 toast；只增不减、幂等不叠加
+[INPUT]: 依赖 window.HH3 核心层的 D/ASSETS/esc/curSample/regOf 与 localStorage（键 hh3_reward_v1）；依赖 window.HHAssets.bySample 读取每样板 READY 图廊资产；依赖 assets/medals/ 下五枚勋章 WebP（medal-<key>.webp）
+[OUTPUT]: 向 window.HH3 挂载 reward（LS/state/has/act/stamps/progress/refresh/toast）：五类学习行为首次完成计里程（听完一幕、灯箱我讲了一遍、费曼自评、点开知识节点、集齐四章公路通关），在 #rewardPass 渲染探险通行证（总里程、当前样板五枚勋章进度、八条公路四十枚勋章墙，勋章图加载失败时回退红底单字印章），达成时右下角轻量 toast；只增不减、幂等不叠加
 [POS]: src/ 的奖励记分模块，George 空间通行证卡片唯一渲染器；被 app-george（听完一幕、费曼自评）、app-network（点开节点）与 asset-manager（灯箱我讲了一遍）调用，核心层在切换样板与启动时调用 refresh
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -21,7 +21,7 @@
     { key: 'image', seal: '讲', name: '看图讲述者', need: '图廊每张图都点「我讲了一遍」', unit: '张' },
     { key: 'fq', seal: '说', name: '开口', need: '每道费曼题都完成自评', unit: '题' },
     { key: 'node', seal: '连', name: '连因果', need: '本样板全部知识节点点开详情', unit: '个' },
-    { key: 'pass', seal: '通', name: '公路通关', need: '集齐前四枚印章', unit: '' }
+    { key: 'pass', seal: '通', name: '公路通关', need: '集齐前四枚勋章', unit: '' }
   ];
   var BASE_KINDS = ['listen', 'image', 'fq', 'node'];
 
@@ -105,7 +105,7 @@
     STAMP_DEFS.forEach(function (d) {
       if (d.key !== 'pass' && !before[d.key] && after[d.key]) {
         pulse.push(d.key);
-        parts.push('印章点亮：' + d.name);
+        parts.push('勋章点亮：' + d.name);
       }
     });
     if (after.pass && !rec.pass[sample]) {
@@ -120,10 +120,13 @@
     return { mileage: rec.mileage };
   }
 
-  // ---------- 探险通行证卡片：总里程、当前样板五枚印章、八条公路四十枚印章墙 ----------
+  // ---------- 探险通行证卡片：总里程、当前样板五枚勋章、八条公路四十枚勋章墙 ----------
+  var MEDAL_DIR = 'assets/medals/';
   function sealHTML(def, on, pulse) {
     var tip = def.name + '：' + def.need + (on ? '（已点亮）' : '（未点亮）');
-    return '<span class="seal' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '" data-stamp="' + def.key + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + esc(def.seal) + '</span>';
+    return '<span class="seal' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '" data-stamp="' + def.key + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+      '<img class="seal-medal" src="' + MEDAL_DIR + 'medal-' + def.key + '.webp" alt="" onload="this.parentNode.classList.add(\'has-medal\')">' +
+      '<span class="seal-char">' + esc(def.seal) + '</span></span>';
   }
   function curStampHTML(def, on, progText, pulse) {
     return '<div class="pass-stamp' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '">' +
@@ -146,7 +149,7 @@
     var curHTML = STAMP_DEFS.map(function (d) {
       var on = st[d.key];
       var progText = '';
-      if (d.key === 'pass') progText = '集齐前四枚印章';
+      if (d.key === 'pass') progText = '集齐前四枚勋章';
       else { var p = progress(d.key, cur); progText = p.done + ' / ' + p.total + ' ' + d.unit; }
       return curStampHTML(d, on, progText, pulse && pulse.indexOf(d.key) >= 0);
     }).join('');
@@ -170,7 +173,7 @@
           '<div class="pass-stamps">' + curHTML + '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="pass-wall-head"><b>全部印章墙</b><span>' + reg.length + ' 条公路 · ' + (reg.length * STAMP_DEFS.length) + ' 枚印章 · 已点亮 ' + totalLit + ' 枚</span></div>' +
+      '<div class="pass-wall-head"><b>全部勋章墙</b><span>' + reg.length + ' 条公路 · ' + (reg.length * STAMP_DEFS.length) + ' 枚勋章 · 已点亮 ' + totalLit + ' 枚</span></div>' +
       '<div class="pass-wall">' + wallHTML + '</div>' +
       '<p class="pass-note">规则：听完一幕、图廊讲一遍、费曼自评、点开知识节点，每种行为第一次完成才计里程；没有扣分，没有倒计时，休息回来里程还在。</p>';
   }

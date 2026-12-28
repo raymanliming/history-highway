@@ -747,8 +747,12 @@ body.alight-open{overflow:hidden}
 .pass-stamp .ps-name{font-size:.8em;font-weight:800;color:var(--ink)}
 .pass-stamp .ps-prog{font-size:.72em;color:var(--ink-mute)}
 .pass-stamp.on .ps-prog{color:#2e7d4f;font-weight:800}
-.seal{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1.5px dashed var(--line);background:#f3ece0;color:#b3a58f;font-family:var(--serif);font-weight:800;font-size:1em;line-height:1;flex:none;transition:transform .2s,background .2s,color .2s}
-.seal.on{background:linear-gradient(135deg,#c0442b,#9e3520);border:1.5px solid #8f2f1c;color:#fff7ea;box-shadow:0 4px 10px rgba(160,50,30,.28)}
+.seal{position:relative;display:inline-grid;place-items:center;width:42px;height:42px;flex:none}
+.seal-char{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1.5px dashed var(--line);background:#f3ece0;color:#b3a58f;font-family:var(--serif);font-weight:800;font-size:1em;line-height:1}
+.seal.on .seal-char{background:linear-gradient(135deg,#c0442b,#9e3520);border:1.5px solid #8f2f1c;color:#fff7ea;box-shadow:0 4px 10px rgba(160,50,30,.28)}
+.seal-medal{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:grayscale(1) opacity(.34);transition:filter .25s}
+.seal.on .seal-medal{filter:drop-shadow(0 3px 6px rgba(160,50,30,.28))}
+.seal.has-medal .seal-char{display:none}
 .seal.lit{animation:sealPop .5s ease}
 @keyframes sealPop{0%{transform:scale(.7) rotate(-8deg)}60%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 .pass-wall-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:.82em;color:var(--ink-soft);margin:4px 0 8px}
@@ -759,7 +763,8 @@ body.alight-open{overflow:hidden}
 .pass-group .pg-name{font-size:.78em;font-weight:800;color:var(--ink);white-space:nowrap}
 .pass-group .pg-short{font-size:.72em;color:var(--ink-mute);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pass-group .pg-seals{display:flex;gap:5px}
-.pass-group .seal{width:28px;height:28px;font-size:.9em;border-radius:8px}
+.pass-group .seal{width:34px;height:34px}
+.pass-group .seal .seal-char{width:28px;height:28px;font-size:.9em;border-radius:8px}
 .pass-note{font-size:.74em;color:var(--ink-mute);margin-top:10px}
 .reward-toast{position:fixed;right:24px;bottom:24px;z-index:10000;max-width:min(420px,calc(100vw - 32px));background:#2c2620;color:#fff7ea;border:1px solid rgba(255,217,160,.35);border-radius:14px;padding:12px 16px;font-size:.86em;font-weight:700;line-height:1.6;box-shadow:0 12px 30px rgba(20,14,10,.35);opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s}
 .reward-toast.show{opacity:1;transform:translateY(0)}
@@ -964,7 +969,7 @@ body.alight-open{overflow:hidden}
       <li><b>自己讲</b>：对着费曼问题用自己的话讲一遍，不会的词点拼音听读音，再点「我会了 / 还需再练」记录。</li>
       <li><b>看连接</b>：到知识网络空间点本课节点，说清「前因是什么、后果是什么」，请家长评定掌握状态。</li>
     </ol>
-    <p class="guide-tip">探险通行证：George 空间顶部的通行证卡片记录你的里程与印章。听完一幕、图廊里讲一遍、费曼题完成自评、点开知识节点，每种行为第一次完成才计里程；集齐四枚印章点亮「公路通关」。只增不减，没有扣分，也没有倒计时。</p>
+    <p class="guide-tip">探险通行证：George 空间顶部的通行证卡片记录你的里程与勋章。听完一幕、图廊里讲一遍、费曼题完成自评、点开知识节点，每种行为第一次完成才计里程；集齐四枚勋章点亮「公路通关」。只增不减，没有扣分，也没有倒计时。</p>
     <p class="guide-tip">连续学习满二十分钟，屏幕下方会提醒休息五分钟；切走标签页的时间不计入学习时长。</p>
   </div>
   <div class="card span-6"><div class="kicker"><span class="dot"></span>家长怎么用 · 陪练空间与知识网络</div>
@@ -1646,8 +1651,8 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
 })();
 
 /*
-[INPUT]: 依赖 window.HH3 核心层的 D/ASSETS/esc/curSample/regOf 与 localStorage（键 hh3_reward_v1）；依赖 window.HHAssets.bySample 读取每样板 READY 图廊资产
-[OUTPUT]: 向 window.HH3 挂载 reward（LS/state/has/act/stamps/progress/refresh/toast）：五类学习行为首次完成计里程（听完一幕、灯箱我讲了一遍、费曼自评、点开知识节点、集齐四章公路通关），在 #rewardPass 渲染探险通行证（总里程、当前样板五枚印章进度、八条公路四十枚印章墙），达成时右下角轻量 toast；只增不减、幂等不叠加
+[INPUT]: 依赖 window.HH3 核心层的 D/ASSETS/esc/curSample/regOf 与 localStorage（键 hh3_reward_v1）；依赖 window.HHAssets.bySample 读取每样板 READY 图廊资产；依赖 assets/medals/ 下五枚勋章 WebP（medal-<key>.webp）
+[OUTPUT]: 向 window.HH3 挂载 reward（LS/state/has/act/stamps/progress/refresh/toast）：五类学习行为首次完成计里程（听完一幕、灯箱我讲了一遍、费曼自评、点开知识节点、集齐四章公路通关），在 #rewardPass 渲染探险通行证（总里程、当前样板五枚勋章进度、八条公路四十枚勋章墙，勋章图加载失败时回退红底单字印章），达成时右下角轻量 toast；只增不减、幂等不叠加
 [POS]: src/ 的奖励记分模块，George 空间通行证卡片唯一渲染器；被 app-george（听完一幕、费曼自评）、app-network（点开节点）与 asset-manager（灯箱我讲了一遍）调用，核心层在切换样板与启动时调用 refresh
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 */
@@ -1668,7 +1673,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
     { key: 'image', seal: '讲', name: '看图讲述者', need: '图廊每张图都点「我讲了一遍」', unit: '张' },
     { key: 'fq', seal: '说', name: '开口', need: '每道费曼题都完成自评', unit: '题' },
     { key: 'node', seal: '连', name: '连因果', need: '本样板全部知识节点点开详情', unit: '个' },
-    { key: 'pass', seal: '通', name: '公路通关', need: '集齐前四枚印章', unit: '' }
+    { key: 'pass', seal: '通', name: '公路通关', need: '集齐前四枚勋章', unit: '' }
   ];
   var BASE_KINDS = ['listen', 'image', 'fq', 'node'];
 
@@ -1752,7 +1757,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
     STAMP_DEFS.forEach(function (d) {
       if (d.key !== 'pass' && !before[d.key] && after[d.key]) {
         pulse.push(d.key);
-        parts.push('印章点亮：' + d.name);
+        parts.push('勋章点亮：' + d.name);
       }
     });
     if (after.pass && !rec.pass[sample]) {
@@ -1767,10 +1772,13 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
     return { mileage: rec.mileage };
   }
 
-  // ---------- 探险通行证卡片：总里程、当前样板五枚印章、八条公路四十枚印章墙 ----------
+  // ---------- 探险通行证卡片：总里程、当前样板五枚勋章、八条公路四十枚勋章墙 ----------
+  var MEDAL_DIR = 'assets/medals/';
   function sealHTML(def, on, pulse) {
     var tip = def.name + '：' + def.need + (on ? '（已点亮）' : '（未点亮）');
-    return '<span class="seal' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '" data-stamp="' + def.key + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' + esc(def.seal) + '</span>';
+    return '<span class="seal' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '" data-stamp="' + def.key + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+      '<img class="seal-medal" src="' + MEDAL_DIR + 'medal-' + def.key + '.webp" alt="" onload="this.parentNode.classList.add(\'has-medal\')">' +
+      '<span class="seal-char">' + esc(def.seal) + '</span></span>';
   }
   function curStampHTML(def, on, progText, pulse) {
     return '<div class="pass-stamp' + (on ? ' on' : '') + (pulse ? ' lit' : '') + '">' +
@@ -1793,7 +1801,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
     var curHTML = STAMP_DEFS.map(function (d) {
       var on = st[d.key];
       var progText = '';
-      if (d.key === 'pass') progText = '集齐前四枚印章';
+      if (d.key === 'pass') progText = '集齐前四枚勋章';
       else { var p = progress(d.key, cur); progText = p.done + ' / ' + p.total + ' ' + d.unit; }
       return curStampHTML(d, on, progText, pulse && pulse.indexOf(d.key) >= 0);
     }).join('');
@@ -1817,7 +1825,7 @@ window.HH_AUDIO = {"A_POD_1":{"data":"data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0U
           '<div class="pass-stamps">' + curHTML + '</div>' +
         '</div>' +
       '</div>' +
-      '<div class="pass-wall-head"><b>全部印章墙</b><span>' + reg.length + ' 条公路 · ' + (reg.length * STAMP_DEFS.length) + ' 枚印章 · 已点亮 ' + totalLit + ' 枚</span></div>' +
+      '<div class="pass-wall-head"><b>全部勋章墙</b><span>' + reg.length + ' 条公路 · ' + (reg.length * STAMP_DEFS.length) + ' 枚勋章 · 已点亮 ' + totalLit + ' 枚</span></div>' +
       '<div class="pass-wall">' + wallHTML + '</div>' +
       '<p class="pass-note">规则：听完一幕、图廊讲一遍、费曼自评、点开知识节点，每种行为第一次完成才计里程；没有扣分，没有倒计时，休息回来里程还在。</p>';
   }
